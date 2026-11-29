@@ -40,7 +40,9 @@ const sfx=n=>SFX[n]&&SFX[n]();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(R));}catch(e){}};
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}};
 const clearSave=()=>{try{localStorage.removeItem(KEY);}catch(e){}};
-function newRun(){R={hp:75,maxhp:75,gold:40,act:0,slot:0,step:0,seen:[],fights:0,deck:[1,23,6,113,82,83,92,106].map(id=>({id}))};showFork();}
+function newRun(){R={hp:75,maxhp:75,gold:40,act:0,slot:0,step:0,seen:[],fights:0,deck:startDeck().map(id=>({id}))};showFork();}
+// 开局：宋江、晁盖，再随机六位好汉（至少两位能直接打人，免得开局没法打）
+function startDeck(){const hits=id=>CARDS[id].fx.some(f=>f.t==='dmg'&&!passive(f)),pool=Object.keys(CARDS).map(Number).filter(id=>id>1&&id<=108);for(;;){const l=shuffle(pool.slice()).slice(0,6);if(l.filter(hits).length>=2)return[1,113,...l];}}
 
 const def=c=>CARDS[c.id],fxOf=c=>c.up?def(c).up:def(c).fx;
 function cardHTML(c,o){o=o||{};const d=def(c),cost=d.cost==='X'?'X':o.battle?costOf(c):Math.max(0,d.cost-(c.cut||0)),cheap=cost<d.cost,txt=c.up?d.descUp:d.desc,now=o.battle&&B&&!B.over?cardNow(c):null,hot=now&&now.hot&&!d.unplayable&&costOf(c)<=B.energy;

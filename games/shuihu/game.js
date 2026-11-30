@@ -115,7 +115,7 @@ const POSTS={
  zj:{s:'下一张牌少花 2',n:'中军',who:'宋江 卢俊义 吴用 公孙胜 朱武',tip:'号令：打出后，本回合下一张牌少花 2 点义气'},
  ql:{s:'得 8 文',n:'钱粮',who:'柴进 李应',tip:'打出时得 8 文钱'},
  wh:{s:'之后伤害护甲 +50%',n:'五虎将',who:'关胜 林冲 秦明 呼延灼 董平',tip:'打出后，本回合之后打出的牌伤害和护甲 +50%（每多一位五虎将再 +50%）'},
- bp:{s:'每出过一位，虚弱一敌',n:'八骠骑',who:'花荣 徐宁 杨志 索超 张清 朱仝 史进 穆弘',tip:'先锋接应：本回合每打出过一位别的八骠骑，这张牌打出时使一个敌人虚弱 1 回合（先挑目标，再挑还没虚弱的）'},
+ bp:{s:'每出过一位，泄劲 2',n:'八骠骑',who:'花荣 徐宁 杨志 索超 张清 朱仝 史进 穆弘',tip:'先锋接应：本回合每打出过一位别的八骠骑，这张牌打出时使一个敌人泄劲 2（本场每次攻击少打 2 点，可叠加）'},
  xb:{s:'每出过一位伤害+2；首位破绽',n:'小彪将',who:'黄信 孙立 宣赞 郝思文 韩滔 彭玘 单廷珪 魏定国 欧鹏 邓飞 燕顺 马麟 陈达 杨春 杨林 周通',tip:'出哨：本回合每打出过一位别的小彪将，这张牌每下伤害 +2；本回合第一位小彪将打出时，还使一个敌人露出破绽 1 回合'},
  bt:{s:'每出过一位，伤害 +3',n:'步军头领',who:'鲁智深 武松 刘唐 雷横 李逵 燕青 杨雄 石秀 解珍 解宝',tip:'本回合每打出过一位步军头领，之后的步军头领每下伤害 +3'},
  bx:{s:'得 3 护甲',n:'步军将校',who:'樊瑞 鲍旭 项充 李衮 薛永 施恩 穆春 李忠 郑天寿 宋万 杜迁 邹渊 邹润 龚旺 丁得孙 焦挺 石勇',tip:'结阵：打出时山寨得 3 点护甲'},
@@ -131,7 +131,7 @@ const postOf=c=>POST[c.id],others=(c,k)=>B&&B.postIds?[...B.postIds].filter(id=>
 // 打出一张牌之前先办职务上的事（返回要不要重画）；计数放在牌的效果之后（postAfter）
 function postBefore(c,tg){const k=postOf(c);if(!k)return;const first=!B.postSeen[k],ctx={card:c,target:tg,x:0},rndFoe=()=>tg&&!tg.dead?tg:pick(alive()),say=t=>fxAt('me',t,'g','spark');
   if(k==='ql')execFx({t:'gold',n:8},ctx);
-  else if(k==='bp'){const n=B.postIds.has(c.id)?0:others(c,k);const ts=alive().sort((a,b)=>(b===tg)-(a===tg)||a.weak-b.weak).slice(0,n);for(const t of ts)execFx({t:'apply',s:'weak',n:1},{card:c,target:t,x:0});}
+  else if(k==='bp'){const n=B.postIds.has(c.id)?0:others(c,k);const t=rndFoe();if(t)execFx({t:'sap',n:2*n},{card:c,target:t,x:0});}
   else if(k==='xb'){if(first){const t=rndFoe();if(t)execFx({t:'apply',s:'vuln',n:1},{card:c,target:t,x:0});}}
   else if(k==='bx')execFx({t:'block',n:3,raw:1},ctx);
   else if(k==='jd'){if(first)execFx({t:'wine',n:1},ctx);}

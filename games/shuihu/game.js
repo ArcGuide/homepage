@@ -45,8 +45,8 @@ function newRun(){R={hp:150,maxhp:150,gold:40,act:0,slot:0,step:0,seen:[],fights
 function startDeck(){const hits=id=>CARDS[id].fx.some(f=>f.t==='dmg'&&!passive(f)),ids=Object.keys(CARDS).map(Number),of=(tg,fac)=>pick(ids.filter(id=>id>1&&(tg?id<=36:id>36&&id<=108)&&CARDS[id].fac===fac));for(;;){const l=[of(1,'ma'),of(1,'bu'),of(1,'shui'),of(0,'ma'),of(0,'bu'),of(0,'mou')];if(l.filter(hits).length>=2)return[1,113,...l];}}
 
 const def=c=>CARDS[c.id],fxOf=c=>c.up?def(c).up:def(c).fx;
-function cardHTML(c,o){o=o||{};const d=def(c),cost=d.cost==='X'?'X':o.battle?costOf(c):Math.max(0,d.cost-(c.cut||0)),cheap=cost<d.cost,txt=c.up?d.descUp:d.desc,now=o.battle&&B&&!B.over?cardNow(c):null,hot=now&&now.hot&&!d.unplayable&&costOf(c)<=B.energy;
-  return `<div class="card f-${d.fac} ${o.cls||''} ${hot?'hot':''}" style="${o.style||''}" data-i="${o.i==null?'':o.i}" data-id="${c.id}"><div class="art">${imgTag('liangshan',c.id)}</div><div class="cost ${cheap?'cheap':''}" data-tip="${d.unplayable?'这张牌打不出去':cheap?'有减费生效（结义、驻场好汉或这张牌自己的条件）':'打出这张牌要花的义气'}">${d.unplayable?'✕':cost}</div><div class="fac" data-tip="阵营：${FAC[d.fac]}。有些好汉会因同阵营的人先出手而变强">${FAC[d.fac]}</div>${now&&now.dm?`<div class="now ${now.dm.cls}" data-tip="现在打出去：${now.dm.sum?"几下合计 ":now.dm.tms>1?now.dm.tms+" 下，每下 ":""}${now.dm.lo===now.dm.hi?now.dm.hi:now.dm.lo+" 到 "+now.dm.hi} 点${now.dm.lo===now.dm.hi?"":"（看打哪个敌人）"}。已算上蓄力、状态和敌人的破绽，护甲另算。">⚔ ${now.dm.txt}</div>`:""}${POST[d.id]?`<div class="post ${o.battle&&B&&B.postSeen&&B.postSeen[POST[d.id]]?'on':''}" data-tip="职务 · ${POSTS[POST[d.id]].n}（${POSTS[POST[d.id]].who.split(' ').length} 人：${POSTS[POST[d.id]].who.replace(/ /g,'、')}）。${POSTS[POST[d.id]].tip}">${POSTS[POST[d.id]].n}</div>`:''}<div class="no">${d.id<=108?p3(d.id):''}</div><div class="nm"><span class="nick">${d.nick}</span>${d.name}${c.up?'<b>＋</b>':''}</div><div class="ds ${txt.length>52?'xl':txt.length>36?'lg':''}">${txt}</div>${d.bond.length?`<div class="bd ${cheap?'on':''}" data-tip="结义：同一回合里先打出过其中任何一位，这张牌少花 2 点义气">结义 ${d.bond.map(b=>CARDS[b].name).join('·')}</div>`:''}</div>`;}
+function cardHTML(c,o){o=o||{};const d=def(c),cost=d.cost==='X'?'X':o.battle?costOf(c):Math.max(0,d.cost-(c.cut||0)),cheap=cost<d.cost,txt=c.up?d.descUp:d.desc,po=POSTS[POST[d.id]],tl=txt.length+(po?31:0),now=o.battle&&B&&!B.over?cardNow(c):null,hot=now&&now.hot&&!d.unplayable&&costOf(c)<=B.energy;
+  return `<div class="card f-${d.fac} ${o.cls||''} ${hot?'hot':''}" style="${o.style||''}" data-i="${o.i==null?'':o.i}" data-id="${c.id}"><div class="art">${imgTag('liangshan',c.id)}</div><div class="cost ${cheap?'cheap':''}" data-tip="${d.unplayable?'这张牌打不出去':cheap?'有减费生效（结义、驻场好汉或这张牌自己的条件）':'打出这张牌要花的义气'}">${d.unplayable?'✕':cost}</div><div class="fac" data-tip="阵营：${FAC[d.fac]}。有些好汉会因同阵营的人先出手而变强">${FAC[d.fac]}</div>${now&&now.dm?`<div class="now ${now.dm.cls}" data-tip="现在打出去：${now.dm.sum?"几下合计 ":now.dm.tms>1?now.dm.tms+" 下，每下 ":""}${now.dm.lo===now.dm.hi?now.dm.hi:now.dm.lo+" 到 "+now.dm.hi} 点${now.dm.lo===now.dm.hi?"":"（看打哪个敌人）"}。已算上蓄力、状态和敌人的破绽，护甲另算。">⚔ ${now.dm.txt}</div>`:""}<div class="no">${d.id<=108?p3(d.id):''}</div><div class="nm"><span class="nick">${d.nick}</span>${d.name}${c.up?'<b>＋</b>':''}</div><div class="ds ${tl>78?'xxl':tl>52?'xl':tl>36?'lg':''}">${po?`<div class="pl ${o.battle&&B&&B.postSeen&&B.postSeen[POST[d.id]]?'on':''}" data-tip="职务 · ${po.n}（${po.who.split(' ').length} 人：${po.who.replace(/ /g,'、')}）。${po.tip}"><b>${po.n}</b>${po.s}</div>`:''}${txt}</div>${d.bond.length?`<div class="bd ${cheap?'on':''}" data-tip="结义：同一回合里先打出过其中任何一位，这张牌少花 2 点义气">结义 ${d.bond.map(b=>CARDS[b].name).join('·')}</div>`:''}</div>`;}
 function topBar(extra){const a=ACTS[R.act];return `<div class="top"><span class="ttl">${a.name}</span><span class="sp"></span>${extra||''}<span class="hp">山寨 ${R.hp} / ${R.maxhp}</span><span class="gd">${R.gold} 文</span><button class="btn" data-act="deck">山寨名册（${R.deck.length}）</button><button class="btn" data-act="roster">图鉴</button></div>`;}
 function setBg(name){app.dataset.bg=name;app.style.backgroundImage=`url(${LOCAL['scene/'+name]||ART.scene+name+'.jpg'})`;}
 const owned=()=>new Set(R.deck.map(c=>c.id));
@@ -112,20 +112,20 @@ function crowd(g){const named=g.filter(id=>ENEMIES[id].boss||ENEMIES[id].elite),
   const out=g.slice(),n=named.length?Math.min(5,named.length+small.length*2):Math.max(g.length,3+rnd(3));while(out.length<n)out.push(pick(small));return named.length?out:shuffle(out);}
 // ---- 职务（第七十一回分拨职事）：同一回合里按职务互相照应 ----
 const POSTS={
- zj:{n:'中军',who:'宋江 卢俊义 吴用 公孙胜 朱武',tip:'号令：打出后，本回合下一张牌少花 2 点义气'},
- ql:{n:'钱粮',who:'柴进 李应',tip:'打出时得 8 文钱'},
- wh:{n:'五虎将',who:'关胜 林冲 秦明 呼延灼 董平',tip:'打出后，本回合之后打出的牌伤害和护甲 +50%（每多一位五虎将再 +50%）'},
- bp:{n:'八骠骑',who:'花荣 徐宁 杨志 索超 张清 朱仝 史进 穆弘',tip:'先锋：作为本回合第一张牌打出时，抽 1 张牌'},
- xb:{n:'小彪将',who:'黄信 孙立 宣赞 郝思文 韩滔 彭玘 单廷珪 魏定国 欧鹏 邓飞 燕顺 马麟 陈达 杨春 杨林 周通',tip:'出哨：本回合第一位小彪将打出时，使一个敌人露出破绽 1 回合'},
- bt:{n:'步军头领',who:'鲁智深 武松 刘唐 雷横 李逵 燕青 杨雄 石秀 解珍 解宝',tip:'本回合每打出过一位步军头领，之后的步军头领每下伤害 +3'},
- bx:{n:'步军将校',who:'樊瑞 鲍旭 项充 李衮 薛永 施恩 穆春 李忠 郑天寿 宋万 杜迁 邹渊 邹润 龚旺 丁得孙 焦挺 石勇',tip:'结阵：打出时山寨得 3 点护甲'},
- sj:{n:'水军头领',who:'李俊 张横 张顺 阮小二 阮小五 阮小七 童威 童猛',tip:'本回合每打出过一位水军头领，之后的水军头领少花 1 点义气'},
- jd:{n:'酒店',who:'孙新 顾大嫂 张青 孙二娘 朱贵 杜兴 李立 王定六',tip:'本回合第一位酒店头领打出时，得 1 碗酒'},
- zb:{n:'走报',who:'戴宗 乐和 时迁 段景住 白胜',tip:'本回合第一位走报头领打出时，抽 1 张牌'},
- hw:{n:'护卫',who:'吕方 郭盛 孔明 孔亮',tip:'守护中军：打出后，山寨本回合受到的下一次攻击伤害减半'},
- xx:{n:'刽子',who:'蔡福 蔡庆',tip:'行刑：打出时，生命最少的敌人若不足两成生命，直接斩杀（首领除外）'},
- nt:{n:'内探',who:'王英 扈三娘',tip:'打出时，使一个敌人虚弱 1 回合'},
- jz:{n:'监造',who:'萧让 裴宣 蒋敬 孟康 金大坚 侯健 皇甫端 安道全 汤隆 凌振 李云 曹正 宋清 朱富 陶宗旺 郁保四',tip:'本回合第一位监造头领打出时，随机强化 1 张手牌（本场）'}};
+ zj:{s:'下一张牌少花 2',n:'中军',who:'宋江 卢俊义 吴用 公孙胜 朱武',tip:'号令：打出后，本回合下一张牌少花 2 点义气'},
+ ql:{s:'得 8 文',n:'钱粮',who:'柴进 李应',tip:'打出时得 8 文钱'},
+ wh:{s:'之后伤害护甲 +50%',n:'五虎将',who:'关胜 林冲 秦明 呼延灼 董平',tip:'打出后，本回合之后打出的牌伤害和护甲 +50%（每多一位五虎将再 +50%）'},
+ bp:{s:'首张打出：抽 1 张',n:'八骠骑',who:'花荣 徐宁 杨志 索超 张清 朱仝 史进 穆弘',tip:'先锋：作为本回合第一张牌打出时，抽 1 张牌'},
+ xb:{s:'首位：敌人破绽 1',n:'小彪将',who:'黄信 孙立 宣赞 郝思文 韩滔 彭玘 单廷珪 魏定国 欧鹏 邓飞 燕顺 马麟 陈达 杨春 杨林 周通',tip:'出哨：本回合第一位小彪将打出时，使一个敌人露出破绽 1 回合'},
+ bt:{s:'每出过一位，伤害 +3',n:'步军头领',who:'鲁智深 武松 刘唐 雷横 李逵 燕青 杨雄 石秀 解珍 解宝',tip:'本回合每打出过一位步军头领，之后的步军头领每下伤害 +3'},
+ bx:{s:'得 3 护甲',n:'步军将校',who:'樊瑞 鲍旭 项充 李衮 薛永 施恩 穆春 李忠 郑天寿 宋万 杜迁 邹渊 邹润 龚旺 丁得孙 焦挺 石勇',tip:'结阵：打出时山寨得 3 点护甲'},
+ sj:{s:'每出过一位，少花 1',n:'水军头领',who:'李俊 张横 张顺 阮小二 阮小五 阮小七 童威 童猛',tip:'本回合每打出过一位水军头领，之后的水军头领少花 1 点义气'},
+ jd:{s:'首位：得 1 碗酒',n:'酒店',who:'孙新 顾大嫂 张青 孙二娘 朱贵 杜兴 李立 王定六',tip:'本回合第一位酒店头领打出时，得 1 碗酒'},
+ zb:{s:'首位：抽 1 张',n:'走报',who:'戴宗 乐和 时迁 段景住 白胜',tip:'本回合第一位走报头领打出时，抽 1 张牌'},
+ hw:{s:'下次受击伤害减半',n:'护卫',who:'吕方 郭盛 孔明 孔亮',tip:'守护中军：打出后，山寨本回合受到的下一次攻击伤害减半'},
+ xx:{s:'斩杀不足两成血的敌人',n:'刽子',who:'蔡福 蔡庆',tip:'行刑：打出时，生命最少的敌人若不足两成生命，直接斩杀（首领除外）'},
+ nt:{s:'敌人虚弱 1',n:'内探',who:'王英 扈三娘',tip:'打出时，使一个敌人虚弱 1 回合'},
+ jz:{s:'首位：强化 1 张牌',n:'监造',who:'萧让 裴宣 蒋敬 孟康 金大坚 侯健 皇甫端 安道全 汤隆 凌振 李云 曹正 宋清 朱富 陶宗旺 郁保四',tip:'本回合第一位监造头领打出时，随机强化 1 张手牌（本场）'}};
 const POST={};{const byName={};for(const id in CARDS)if(+id<=108)byName[CARDS[id].name]=+id;for(const k in POSTS)for(const nm of POSTS[k].who.split(' ')){if(!byName[nm])console.warn('职务名单里没有这位：'+nm);POST[byName[nm]]=k;}}
 const postOf=c=>POST[c.id],tigerMul=()=>B?1+.5*(B.tig||0):1;
 // 打出一张牌之前先办职务上的事（返回要不要重画）；计数放在牌的效果之后（postAfter）

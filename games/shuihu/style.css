@@ -193,3 +193,11 @@ button{font-family:inherit;cursor:pointer}
 .vfx.slash.k-wave{background:radial-gradient(rgba(60,200,255,.7),transparent 70%)}.vfx.slash.k-wave::before{height:18px;margin-top:-9px;border-radius:50%;background:linear-gradient(90deg,transparent,#8fe6ff 30%,#fff 60%,transparent);box-shadow:0 0 20px #3cc8ff}
 .vfx.slash.k-bolt{background:radial-gradient(rgba(190,150,255,.8),transparent 70%)}.vfx.slash.k-bolt::before{left:35%;top:-10%;width:30%;height:120%;margin:0;background:#fff;box-shadow:none;filter:drop-shadow(0 0 10px #b79cff);clip-path:polygon(55% 0,30% 42%,52% 42%,22% 100%,78% 34%,54% 34%,80% 0);transform:none;animation-name:vflash}
 .vfx.slash.k-hook::before{left:10%;top:15%;width:70%;height:70%;margin:0;background:none;border:6px solid transparent;border-top-color:#ffe27a;border-right-color:#ffe27a;border-radius:50%;box-shadow:none;filter:drop-shadow(0 0 10px #ffd34d);transform:rotate(-60deg);animation-name:hook}@keyframes hook{0%{transform:rotate(-160deg);opacity:0}40%{opacity:1}100%{transform:rotate(40deg);opacity:0}}
+
+/* 职务标签 */
+.card .post{position:absolute;right:.4em;top:2.05em;font-size:.78em;padding:.02em .5em;border-radius:.8em;color:#f6e3a8;background:#3a2a12d9;border:1px solid #c9a13b}
+.card .post.on{background:#7a1512;color:#fff;box-shadow:0 0 .5em #f2d27a}
+.sts .pbuf{font-style:normal;font-size:12px;line-height:1.7;padding:.05em .5em;border-radius:.8em;background:#7a1512;color:#ffe27a;border:1px solid #f2d27a;letter-spacing:0}
+/* 敌人多时立绘按屏宽缩小，免得挤出边 */
+.foes{--gap:clamp(5px,calc(9vw / var(--n,2)),46px);gap:var(--gap)}
+.foe .pic{height:min(var(--fh),calc((96vw - (var(--n,2) - 1) * var(--gap)) / var(--n,2) / var(--ar-e)))}

@@ -40,13 +40,13 @@ const sfx=n=>SFX[n]&&SFX[n]();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(R));}catch(e){}};
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY));}catch(e){return null;}};
 const clearSave=()=>{try{localStorage.removeItem(KEY);}catch(e){}};
-function newRun(){R={hp:75,maxhp:75,gold:40,act:0,slot:0,step:0,seen:[],fights:0,deck:startDeck().map(id=>({id}))};showFork();}
+function newRun(){R={hp:150,maxhp:150,gold:40,act:0,slot:0,step:0,seen:[],fights:0,deck:startDeck().map(id=>({id}))};showFork();}
 // 开局：宋江、晁盖，再加天罡马军、天罡步军、天罡水军、地煞马军、地煞步军、地煞谋士各一位（至少两位能直接打人，免得开局没法打）
 function startDeck(){const hits=id=>CARDS[id].fx.some(f=>f.t==='dmg'&&!passive(f)),ids=Object.keys(CARDS).map(Number),of=(tg,fac)=>pick(ids.filter(id=>id>1&&(tg?id<=36:id>36&&id<=108)&&CARDS[id].fac===fac));for(;;){const l=[of(1,'ma'),of(1,'bu'),of(1,'shui'),of(0,'ma'),of(0,'bu'),of(0,'mou')];if(l.filter(hits).length>=2)return[1,113,...l];}}
 
 const def=c=>CARDS[c.id],fxOf=c=>c.up?def(c).up:def(c).fx;
 function cardHTML(c,o){o=o||{};const d=def(c),cost=d.cost==='X'?'X':o.battle?costOf(c):Math.max(0,d.cost-(c.cut||0)),cheap=cost<d.cost,txt=c.up?d.descUp:d.desc,now=o.battle&&B&&!B.over?cardNow(c):null,hot=now&&now.hot&&!d.unplayable&&costOf(c)<=B.energy;
-  return `<div class="card f-${d.fac} ${o.cls||''} ${hot?'hot':''}" style="${o.style||''}" data-i="${o.i==null?'':o.i}" data-id="${c.id}"><div class="art">${imgTag('liangshan',c.id)}</div><div class="cost ${cheap?'cheap':''}" data-tip="${d.unplayable?'这张牌打不出去':cheap?'有减费生效（结义、驻场好汉或这张牌自己的条件）':'打出这张牌要花的义气'}">${d.unplayable?'✕':cost}</div><div class="fac" data-tip="阵营：${FAC[d.fac]}。有些好汉会因同阵营的人先出手而变强">${FAC[d.fac]}</div>${now&&now.dm?`<div class="now ${now.dm.cls}" data-tip="现在打出去：${now.dm.sum?"几下合计 ":now.dm.tms>1?now.dm.tms+" 下，每下 ":""}${now.dm.lo===now.dm.hi?now.dm.hi:now.dm.lo+" 到 "+now.dm.hi} 点${now.dm.lo===now.dm.hi?"":"（看打哪个敌人）"}。已算上蓄力、状态和敌人的破绽，护甲另算。">⚔ ${now.dm.txt}</div>`:""}<div class="no">${d.id<=108?p3(d.id):''}</div><div class="nm"><span class="nick">${d.nick}</span>${d.name}${c.up?'<b>＋</b>':''}</div><div class="ds ${txt.length>52?'xl':txt.length>36?'lg':''}">${txt}</div>${d.bond.length?`<div class="bd ${cheap?'on':''}" data-tip="结义：同一回合里先打出过其中任何一位，这张牌少花 2 点义气">结义 ${d.bond.map(b=>CARDS[b].name).join('·')}</div>`:''}</div>`;}
+  return `<div class="card f-${d.fac} ${o.cls||''} ${hot?'hot':''}" style="${o.style||''}" data-i="${o.i==null?'':o.i}" data-id="${c.id}"><div class="art">${imgTag('liangshan',c.id)}</div><div class="cost ${cheap?'cheap':''}" data-tip="${d.unplayable?'这张牌打不出去':cheap?'有减费生效（结义、驻场好汉或这张牌自己的条件）':'打出这张牌要花的义气'}">${d.unplayable?'✕':cost}</div><div class="fac" data-tip="阵营：${FAC[d.fac]}。有些好汉会因同阵营的人先出手而变强">${FAC[d.fac]}</div>${now&&now.dm?`<div class="now ${now.dm.cls}" data-tip="现在打出去：${now.dm.sum?"几下合计 ":now.dm.tms>1?now.dm.tms+" 下，每下 ":""}${now.dm.lo===now.dm.hi?now.dm.hi:now.dm.lo+" 到 "+now.dm.hi} 点${now.dm.lo===now.dm.hi?"":"（看打哪个敌人）"}。已算上蓄力、状态和敌人的破绽，护甲另算。">⚔ ${now.dm.txt}</div>`:""}${POST[d.id]?`<div class="post ${o.battle&&B&&B.postSeen&&B.postSeen[POST[d.id]]?'on':''}" data-tip="职务 · ${POSTS[POST[d.id]].n}（${POSTS[POST[d.id]].who.split(' ').length} 人：${POSTS[POST[d.id]].who.replace(/ /g,'、')}）。${POSTS[POST[d.id]].tip}">${POSTS[POST[d.id]].n}</div>`:''}<div class="no">${d.id<=108?p3(d.id):''}</div><div class="nm"><span class="nick">${d.nick}</span>${d.name}${c.up?'<b>＋</b>':''}</div><div class="ds ${txt.length>52?'xl':txt.length>36?'lg':''}">${txt}</div>${d.bond.length?`<div class="bd ${cheap?'on':''}" data-tip="结义：同一回合里先打出过其中任何一位，这张牌少花 2 点义气">结义 ${d.bond.map(b=>CARDS[b].name).join('·')}</div>`:''}</div>`;}
 function topBar(extra){const a=ACTS[R.act];return `<div class="top"><span class="ttl">${a.name}</span><span class="sp"></span>${extra||''}<span class="hp">山寨 ${R.hp} / ${R.maxhp}</span><span class="gd">${R.gold} 文</span><button class="btn" data-act="deck">山寨名册（${R.deck.length}）</button><button class="btn" data-act="roster">图鉴</button></div>`;}
 function setBg(name){app.dataset.bg=name;app.style.backgroundImage=`url(${LOCAL['scene/'+name]||ART.scene+name+'.jpg'})`;}
 const owned=()=>new Set(R.deck.map(c=>c.id));
@@ -107,19 +107,53 @@ function showFork(){B=null;setBg('cover');R.fork=1;
 function pickFork(i){sfx('ui');R.act=i;R.step=0;R.fork=0;R.steps=genSteps();showMap();}
 
 // ---- 战斗 ----
+// 小兵成群：全是小兵的一仗凑到 3~5 人；有名有姓的不变多，只是身边的小兵多一倍（全场最多 5 人）
+function crowd(g){const named=g.filter(id=>ENEMIES[id].boss||ENEMIES[id].elite),small=g.filter(id=>!ENEMIES[id].boss&&!ENEMIES[id].elite);if(!small.length)return g.slice();
+  const out=g.slice(),n=named.length?Math.min(5,named.length+small.length*2):Math.max(g.length,3+rnd(3));while(out.length<n)out.push(pick(small));return named.length?out:shuffle(out);}
+// ---- 职务（第七十一回分拨职事）：同一回合里按职务互相照应 ----
+const POSTS={
+ zj:{n:'中军',who:'宋江 卢俊义 吴用 公孙胜 朱武',tip:'号令：打出后，本回合下一张牌少花 2 点义气'},
+ ql:{n:'钱粮',who:'柴进 李应',tip:'打出时得 8 文钱'},
+ wh:{n:'五虎将',who:'关胜 林冲 秦明 呼延灼 董平',tip:'打出后，本回合之后打出的牌伤害和护甲 +50%（每多一位五虎将再 +50%）'},
+ bp:{n:'八骠骑',who:'花荣 徐宁 杨志 索超 张清 朱仝 史进 穆弘',tip:'先锋：作为本回合第一张牌打出时，抽 1 张牌'},
+ xb:{n:'小彪将',who:'黄信 孙立 宣赞 郝思文 韩滔 彭玘 单廷珪 魏定国 欧鹏 邓飞 燕顺 马麟 陈达 杨春 杨林 周通',tip:'出哨：本回合第一位小彪将打出时，使一个敌人露出破绽 1 回合'},
+ bt:{n:'步军头领',who:'鲁智深 武松 刘唐 雷横 李逵 燕青 杨雄 石秀 解珍 解宝',tip:'本回合每打出过一位步军头领，之后的步军头领每下伤害 +3'},
+ bx:{n:'步军将校',who:'樊瑞 鲍旭 项充 李衮 薛永 施恩 穆春 李忠 郑天寿 宋万 杜迁 邹渊 邹润 龚旺 丁得孙 焦挺 石勇',tip:'结阵：打出时山寨得 3 点护甲'},
+ sj:{n:'水军头领',who:'李俊 张横 张顺 阮小二 阮小五 阮小七 童威 童猛',tip:'本回合每打出过一位水军头领，之后的水军头领少花 1 点义气'},
+ jd:{n:'酒店',who:'孙新 顾大嫂 张青 孙二娘 朱贵 杜兴 李立 王定六',tip:'本回合第一位酒店头领打出时，得 1 碗酒'},
+ zb:{n:'走报',who:'戴宗 乐和 时迁 段景住 白胜',tip:'本回合第一位走报头领打出时，抽 1 张牌'},
+ hw:{n:'护卫',who:'吕方 郭盛 孔明 孔亮',tip:'守护中军：打出后，山寨本回合受到的下一次攻击伤害减半'},
+ xx:{n:'刽子',who:'蔡福 蔡庆',tip:'行刑：打出时，生命最少的敌人若不足两成生命，直接斩杀（首领除外）'},
+ nt:{n:'内探',who:'王英 扈三娘',tip:'打出时，使一个敌人虚弱 1 回合'},
+ jz:{n:'监造',who:'萧让 裴宣 蒋敬 孟康 金大坚 侯健 皇甫端 安道全 汤隆 凌振 李云 曹正 宋清 朱富 陶宗旺 郁保四',tip:'本回合第一位监造头领打出时，随机强化 1 张手牌（本场）'}};
+const POST={};{const byName={};for(const id in CARDS)if(+id<=108)byName[CARDS[id].name]=+id;for(const k in POSTS)for(const nm of POSTS[k].who.split(' ')){if(!byName[nm])console.warn('职务名单里没有这位：'+nm);POST[byName[nm]]=k;}}
+const postOf=c=>POST[c.id],tigerMul=()=>B?1+.5*(B.tig||0):1;
+// 打出一张牌之前先办职务上的事（返回要不要重画）；计数放在牌的效果之后（postAfter）
+function postBefore(c,tg){const k=postOf(c);if(!k)return;const first=!B.postSeen[k],ctx={card:c,target:tg,x:0},rndFoe=()=>tg&&!tg.dead?tg:pick(alive()),say=t=>fxAt('me',t,'g','spark');
+  if(k==='ql')execFx({t:'gold',n:8},ctx);
+  else if(k==='bp'){if(B.count===0){drawCards(1);say('先锋：抽 1 张');}}
+  else if(k==='xb'){if(first){const t=rndFoe();if(t)execFx({t:'apply',s:'vuln',n:1},{card:c,target:t,x:0});}}
+  else if(k==='bx')execFx({t:'block',n:3,raw:1},ctx);
+  else if(k==='jd'){if(first)execFx({t:'wine',n:1},ctx);}
+  else if(k==='zb'){if(first){drawCards(1);say('走报：抽 1 张');}}
+  else if(k==='hw'){B.guard=1;say('护卫中军');}
+  else if(k==='xx'){const t=alive().filter(e=>!e.d.boss).sort((a,b)=>a.hp-b.hp)[0];if(t&&t.hp<t.maxhp*.2)execFx({t:'execute',n:1e9},{card:c,target:t,x:0});}
+  else if(k==='nt'){const t=rndFoe();if(t)execFx({t:'apply',s:'weak',n:1},{card:c,target:t,x:0});}
+  else if(k==='jz'){if(first)execFx({t:'forge',n:1},ctx);}}
+function postAfter(c){const k=postOf(c);if(!k)return;B.postSeen[k]=1;if(k==='wh'){B.tig++;fxAt('me','五虎将：之后 +'+B.tig*50+'%','g','spark');}else if(k==='bt')B.btn++;else if(k==='sj')B.sjn++;else if(k==='zj'){B.cmd=1;fxAt('me','号令：下一张少花 2','g','spark');}}
 const alive=()=>B.enemies.filter(e=>!e.dead);
 const BASE_ENERGY=9,BOND_CUT=2;
-function startBattle(kind){if(FX)FX.reset();const a=ACTS[R.act],grp=kind==='boss'?a.boss:pick(kind==='elite'?a.elite:a.normal);R.fights++;
+function startBattle(kind){if(FX)FX.reset();const a=ACTS[R.act],grp=crowd(kind==='boss'?a.boss:pick(kind==='elite'?a.elite:a.normal));R.fights++;
   B={kind,enemies:grp.map(id=>{const d=ENEMIES[id],hp=d.hp[0]+rnd(d.hp[1]-d.hp[0]+1);return{id,d,name:d.name,hp,maxhp:hp,block:0,str:0,vuln:0,weak:0,poison:0,mi:d.boss?0:rnd(d.moves.length),dead:false,stun:0,cap:d.boss?24:d.elite?16:10,turncoat:0};}),
     draw:shuffle(R.deck.map(c=>({id:c.id,up:c.up,cut:c.cut,src:c}))),hand:[],disc:[],field:[],traps:[],tstr:0,drunk:0,ward:0,wardUsed:0,bank:0,firstCut:0,hitsLast:0,hitsNow:0,cur:null,last:null,opt:null,energy:0,block:0,str:0,vuln:0,weak:0,played:new Set(),count:0,nextEnergy:0,nextDraw:0,turn:0,sel:null,busy:false,fx:[],over:false};
   startTurn();}
 function drawCards(n){for(let i=0;i<n;i++){if(!B.draw.length){if(!B.disc.length)return;B.draw=shuffle(B.disc);B.disc=[];}if(B.hand.length>=10)return;B.hand.push(B.draw.pop());}}
 // 驻场好汉的触发：turn 每回合开始 / end 回合结束 / play 每打出一张牌 / fac 每打出一位同阵营 / hit 每次被攻击
 function fire(trig,ctx){ctx=ctx||{};for(const it of B.field.slice()){if(it.c===ctx.src)continue;if(trig==='fac'&&ctx.fac!==def(it.c).fac)continue;for(const f of it.fx)if(f.trig===trig&&alive().length){it.pop=1;if(trig!=='play'&&trig!=='fac')it.trg='发动';execFx(f,{card:it.c,auto:true,target:ctx.target,x:0});}}}
-function startTurn(){B.clock=0;B.hk=null;B.turn++;B.deal=true;B.block=0;B.energy=Math.max(0,BASE_ENERGY+B.nextEnergy);B.nextEnergy=0;B.played.clear();B.count=0;B.tstr=0;B.drunk=0;B.firstCut=0;B.hitsLast=B.hitsNow;B.hitsNow=0;drawCards(5+B.nextDraw);B.nextDraw=0;
+function startTurn(){B.tig=0;B.btn=0;B.sjn=0;B.cmd=0;B.guard=0;B.postSeen={};B.clock=0;B.hk=null;B.turn++;B.deal=true;B.block=0;B.energy=Math.max(0,BASE_ENERGY+B.nextEnergy);B.nextEnergy=0;B.played.clear();B.count=0;B.tstr=0;B.drunk=0;B.firstCut=0;B.hitsLast=B.hitsNow;B.hitsNow=0;drawCards(5+B.nextDraw);B.nextDraw=0;
   for(const it of B.field.slice())if(it.left){it.left--;it.pop=1;if(!it.left){B.field.splice(B.field.indexOf(it),1);if(fxOn()&&alive().length){const ts=alive().map(foeRc).filter(Boolean),fr=rc(app.querySelector('.foes'));if(fr&&ts.length){FX.show(artSrc(it.c.id),def(it.c).name,fr.cx,fr.y+fr.h*.55,{tag:'时辰到',col:'#ff8a3a',ms:900});if(it.dfx.some(f=>f.t==='dmg'))FX.E.boom({ts,me:meRc(),foes:fr});}}for(const f of it.dfx)if(alive().length)execFx(f,{card:it.c,auto:true,x:0});if(!it.c.temp)B.disc.push(it.c);}}
   fire('turn');B.busy=false;B.sel=null;B.opt=null;render();checkEnd();}
-function costOf(c){const d=def(c);if(d.unplayable)return 99;if(d.cost==='X')return B?Math.max(1,B.energy):0;let k=d.cost-(c.cut||0);if(B){if(d.bond.some(b=>B.played.has(b)))k-=BOND_CUT;k+=c.re||0;for(const f of fxOf(c))if(f.t==='cut')k-=f.n*cutN(f.k);if(B.count===0)k-=B.firstCut;for(const it of B.field)for(const f of it.fx)if(f.t==='facCut'&&it.c!==c&&def(it.c).fac===d.fac)k-=f.n;}return Math.max(0,k);}
+function costOf(c){const d=def(c);if(d.unplayable)return 99;if(d.cost==='X')return B?Math.max(1,B.energy):0;let k=d.cost-(c.cut||0);if(B){if(d.bond.some(b=>B.played.has(b)))k-=BOND_CUT;k+=c.re||0;for(const f of fxOf(c))if(f.t==='cut')k-=f.n*cutN(f.k);if(B.count===0)k-=B.firstCut;for(const it of B.field)for(const f of it.fx)if(f.t==='facCut'&&it.c!==c&&def(it.c).fac===d.fac)k-=f.n;if(B.cmd)k-=2;if(POST[c.id]==='sj')k-=B.sjn||0;}return Math.max(0,k);}
 const cutN=k=>k==='first'?(B.count===0?1:0):k==='play'?B.count:k==='drink'?B.drunk:k==='foes'?alive().length:k==='lost'?Math.floor((R.maxhp-R.hp)/10):k==='hit'?B.hitsLast:0;
 const passive=f=>f.trig||f.on||f.trap||f.delay;
 const TARGETED={detonate:1,strip:1,stun:1,sap:1,execute:1,steal:1,turncoat:1,release:1,unbuff:1},aimed=f=>!passive(f)&&!f.aoe&&((f.t==='dmg'&&!f.random)||f.t==='apply'||TARGETED[f.t]);
@@ -139,15 +173,15 @@ function condMet(f,c,ctx,pre){const k=f.cond;if(!k)return true;
   if(k==='combo')return B.count>0;if(k==='low')return R.hp<R.maxhp/2;if(k==='eatk')return anyOr(ctx,intentAtk);if(k==='ebuff')return anyOr(ctx,e=>intentK(e,'buff'));if(k==='eblk')return anyOr(ctx,e=>intentK(e,'blk'));if(k==='ko')return anyOr(ctx,e=>e.stun>0);
   if(k==='full')return (c.kept||0)>=3;if(k==='re')return (c.re||0)>=2;if(k==='drunk')return B.drunk>=3;if(k==='alone')return B.hand.length<=(pre?1:0);return true;}
 // 手牌上的实时预览：现在打出去每下多少点（按最吃亏的敌人算，护甲另算），以及有没有条件已经成立（hot，金边）。只读，不改任何状态
-function cardNow(c){const d=def(c),en=alive(),ctx={card:c},x=d.cost==='X'?B.energy:1;let hot=false,chg=false,nodm=false,vb=B.block,vv=false,vw=B.weak>0;const parts=[];
+function cardNow(c){const d=def(c),en=alive(),ctx={card:c},x=d.cost==='X'?B.energy:1;let hot=false,chg=false,nodm=false,vb=B.block,vv=false,vw=B.weak>0;const parts=[],pv=POST[c.id]==='xb'&&!(B.postSeen||{}).xb;if(POST[c.id]==='bx')vb+=3;
   for(const f of fxOf(c)){if(f.t==='choose'||passive(f))continue;if(f.cond){if(!condMet(f,c,ctx,1))continue;if(f.t!=='execute')hot=true;}
-    if(f.t==='execute'){if(en.some(e=>e.hp<=f.n))hot=true;continue;}if(f.t==='block')vb+=f.n;if(f.t==='apply'&&f.s==='vuln')vv=true;if(f.t==='cleanse')vw=false;if(f.t!=='dmg')continue;const kept=c.kept||0;
+    if(f.t==='execute'){if(en.some(e=>e.hp<=f.n))hot=true;continue;}if(f.t==='block')vb+=Math.floor(f.n*tigerMul());if(f.t==='apply'&&f.s==='vuln')vv=true;if(f.t==='cleanse')vw=false;if(f.t!=='dmg')continue;const kept=c.kept||0;
     let base=f.blockVal?vb:f.n*(f.perEnergy?x:1);if(f.grow)base+=c.grow||0;if(f.store)base+=f.store*kept;if(f.drunk)base+=f.drunk*B.drunk;if(f.wealth)base+=f.wealth*Math.min(6,Math.floor(R.gold/50));
     if(f.lowHp&&R.hp<R.maxhp/2){base=f.lowHp;hot=true;}if(f.vanguard&&B.count===0){base+=f.vanguard;hot=true;}if(f.combo){base+=f.combo*B.count;if(B.count>0)hot=true;}if(f.perHand)base+=f.perHand*Math.max(0,B.hand.length-(B.hand.includes(c)?1:0));
     if(f.sameFac){const k=[...B.played].filter(id=>CARDS[id].fac===d.fac).length;base+=f.sameFac*k;if(k)hot=true;}
-    if((f.store||f.storeTimes)&&kept>=3)hot=true;if((f.drunk||f.drunkTimes)&&B.drunk>0)hot=true;
-    let best=0,low=1e9,rep=1;for(const t of en){let v=base+(f.judo?Math.min(30,nextHit(t)):0);if(f.poisonX)v+=f.poisonX*t.poison;if(f.half&&t.hp<t.maxhp/2){v+=f.half;hot=true;}if(f.x2IfAtk&&intentAtk(t)){v*=2;hot=true;}
-      v=Math.max(0,v+B.str+B.tstr);if(t.vuln>0||vv)v=Math.floor(v*1.5);if(vw)v=Math.floor(v*.75);if(f.repeatIfVuln&&(t.vuln>0||vv)){hot=true;rep=2;}if(v>best)best=v;if(v<low)low=v;}
+    if(!f.blockVal&&POST[c.id]==='bt'&&B.btn){base+=3*B.btn;hot=true;}if(B.tig)hot=true;if((f.store||f.storeTimes)&&kept>=3)hot=true;if((f.drunk||f.drunkTimes)&&B.drunk>0)hot=true;
+    let best=0,low=1e9,rep=1;for(const t of en){let v=base+(f.judo?Math.min(30,nextHit(t)):0);if(f.poisonX)v+=f.poisonX*t.poison;if(f.half&&t.hp<t.maxhp/2){v+=f.half;hot=true;}if(f.x2IfAtk&&intentAtk(t)){v*=2;hot=true;}v=Math.floor(v*tigerMul());
+      v=Math.max(0,v+B.str+B.tstr);if(t.vuln>0||vv||(pv&&(en.length===1||!(f.aoe||f.random))))v=Math.floor(v*1.5);if(vw)v=Math.floor(v*.75);if(f.repeatIfVuln&&(t.vuln>0||vv)){hot=true;rep=2;}if(v>best)best=v;if(v<low)low=v;}
     if(f.dice||!en.length){nodm=true;continue;}const t0=f.times||1,tms=(t0+(f.storeTimes?f.storeTimes*kept:0)+(f.drunkTimes?Math.floor(B.drunk/f.drunkTimes):0))*rep;
     if(best!==f.n||low!==f.n||tms!==t0||f.store||f.storeTimes)chg=true;parts.push({lo:low,hi:best,tms,was:f.n*t0});}
   let dm=null;if(chg&&!nodm&&parts.length){const one=parts.length===1,p=parts[0],lo=one?p.lo:parts.reduce((a,p)=>a+p.lo*p.tms,0),hi=one?p.hi:parts.reduce((a,p)=>a+p.hi*p.tms,0),tms=one?p.tms:1,was=parts.reduce((a,p)=>a+p.was,0);
@@ -158,12 +192,12 @@ function execFx(f,ctx){const c=ctx.card,cd=def(c);B.hk=FX?FX.hitKind(c.id):null;
   if(!condMet(f,c,ctx))return;
   const T=()=>ctx.target&&!ctx.target.dead?ctx.target:(ctx.auto?pick(alive()):alive()[0]),n=f.n*(f.perEnergy?ctx.x:1);
   if(f.t==='dmg'){let base=f.blockVal?B.block:n;if(f.grow)base+=c.grow||0;if(f.store)base+=f.store*(c.kept||0);if(f.drunk)base+=f.drunk*B.drunk;if(f.wealth)base+=f.wealth*Math.min(6,Math.floor(R.gold/50));if(f.dice){const r=1+rnd(f.dice);base*=r;fxAt('me','掷出 '+r+' 点','g','spark');}if(f.lowHp&&R.hp<R.maxhp/2)base=f.lowHp;if(f.vanguard&&B.count===0)base+=f.vanguard;if(f.combo)base+=f.combo*B.count;if(f.perHand)base+=f.perHand*B.hand.length;
-    if(f.sameFac)base+=f.sameFac*[...B.played].filter(id=>CARDS[id].fac===cd.fac).length;let total=0;const fixed=f.random||f.aoe?null:T();
-    const one=t=>{if(!t||t.dead)return;let v=base+(f.judo?Math.min(30,nextHit(t)):0);if(f.poisonX)v+=f.poisonX*t.poison;if(f.half&&t.hp<t.maxhp/2)v+=f.half;if(f.x2IfAtk&&intentAtk(t))v*=2;const was=t.dead;total+=hitEnemy(t,v,f.pierce);if(f.repeatIfVuln&&t.vuln>0)total+=hitEnemy(t,v,f.pierce);if(f.killGold&&t.dead&&!was){R.gold+=f.killGold;fxAt('me','+'+f.killGold+' 文','g','spark');sfx('gold');}};
+    if(f.sameFac)base+=f.sameFac*[...B.played].filter(id=>CARDS[id].fac===cd.fac).length;const pm=ctx.auto?1:tigerMul();if(!ctx.auto&&!f.blockVal&&POST[c.id]==='bt')base+=3*(B.btn||0);let total=0;const fixed=f.random||f.aoe?null:T();
+    const one=t=>{if(!t||t.dead)return;let v=base+(f.judo?Math.min(30,nextHit(t)):0);if(f.poisonX)v+=f.poisonX*t.poison;if(f.half&&t.hp<t.maxhp/2)v+=f.half;if(f.x2IfAtk&&intentAtk(t))v*=2;v=Math.floor(v*pm);const was=t.dead;total+=hitEnemy(t,v,f.pierce);if(f.repeatIfVuln&&t.vuln>0)total+=hitEnemy(t,v,f.pierce);if(f.killGold&&t.dead&&!was){R.gold+=f.killGold;fxAt('me','+'+f.killGold+' 文','g','spark');sfx('gold');}};
     const tms=(f.times||1)+(f.storeTimes?f.storeTimes*(c.kept||0):0)+(f.drunkTimes?Math.floor(B.drunk/f.drunkTimes):0);const gap=FX&&FX.sig(c.id)&&FX.sig(c.id).own?230:tms<=3?110:tms<=5?90:70;for(let k=0;k<tms;k++){B.heavy=tms>=3&&k===tms-1?1:0;if(f.random)one(pick(alive()));else if(f.aoe)alive().forEach(one);else one(fixed&&!fixed.dead?fixed:(ctx.auto?null:alive()[0]));B.clock=(B.clock||0)+gap;}B.heavy=0;
     if(f.lifesteal&&total>0){R.hp=Math.min(R.maxhp,R.hp+total);fxAt('me','+'+total,'g','spark');}if(f.grow)c.grow=(c.grow||0)+f.grow;sfx('hit');}
   else if(f.t==='apply'){const ts=f.aoe?alive():[T()];for(const t of ts)if(t&&!t.dead){t[f.s]+=n;fxAt(B.enemies.indexOf(t),SNAME[f.s]+' +'+n,'g',f.s==='poison'?'poison':'debuff');if(f.s==='poison')koCheck(t);}}
-  else if(f.t==='block'){B.block+=n;fxAt('me','+'+n+' 护甲','g','shield');sfx('blk');}
+  else if(f.t==='block'){const nb=ctx.auto||f.raw?n:Math.floor(n*tigerMul());B.block+=nb;fxAt('me','+'+nb+' 护甲','g','shield');sfx('blk');}
   else if(f.t==='draw')drawCards(f.n);
   else if(f.t==='energy'){B.energy+=f.n;fxAt('me','+'+f.n+' 义气','g','spark');}
   else if(f.t==='nextEnergy')B.nextEnergy+=f.n;
@@ -222,9 +256,9 @@ async function play(i,target,opt,free){const c=B.hand[i];if(!c)return;const cd=d
     if(!shown)await flyCard(i,tg,!fxs.some(f=>f.t==='dmg'||f.t==='apply'||TARGETED[f.t]),all.some(passive)&&!hits.length);
     if(fxOn()&&c.wine){const m=meRc();FX.glyphs('酒',m.cx,m.y,5,{col:'#ffd98a',s0:22,s1:38,rx:70});FX.burst('gold',m.cx,m.cy,10);FX.snd('splash');}}
   if(!B||B.over)return;B.clock=0;
-  const x=B.energy;B.energy-=cost;B.hand.splice(B.hand.indexOf(c),1);B.sel=null;B.opt=null;B.cur=c;const ctx={card:c,target:tg,x:cd.cost==='X'?x:0};
+  const x=B.energy;B.energy-=cost;B.hand.splice(B.hand.indexOf(c),1);B.sel=null;B.opt=null;B.cur=c;B.cmd=0;const ctx={card:c,target:tg,x:cd.cost==='X'?x:0};postBefore(c,tg);
   for(const f of fxs){if(f.t==='discover'){render();await discover(f.pool);if(!B)return;}else if(f.t==='tutor'){render();await tutor(f.pool,c);if(!B)return;}else execFx(f,ctx);}
-  if(fxs.some(f=>f.t==='dmg'))B.jab={id:c.id};B.played.add(c.id);B.count++;if(!c.wine)B.last=c;c.kept=0;
+  if(fxs.some(f=>f.t==='dmg'))B.jab={id:c.id};B.played.add(c.id);B.count++;postAfter(c);if(!c.wine)B.last=c;c.kept=0;
   if(c.wine){}else if(fxs.some(f=>f.t==='rehand')){c.re=(c.re||0)+1;B.hand.push(c);}
   else if(trigs.length)B.field.push({c,fx:trigs,pop:1,trg:'驻场'});
   else if(traps.length){if(B.traps.length>=3){const o=B.traps.shift();if(!o.c.temp)B.disc.push(o.c);}B.traps.push({c,fx:traps,kind:traps[0].trap,pop:1,trg:'埋伏'});}
@@ -247,7 +281,7 @@ async function endTurn(){if(B.busy||B.over)return;B.busy=true;B.clock=0;B.hk=nul
     if(!e.stun){const m0=move(e),kind=m0.k==='atk'||(m0.k==='debuff'&&m0.atk)?'atk':m0.k;for(const tr of B.traps.slice())if(tr.kind===kind&&!e.dead){B.traps.splice(B.traps.indexOf(tr),1);B.clock=0;fxAt(ei,'中了埋伏','g','debuff');if(fxOn()){const r=foeRc(e);if(r){FX.show(artSrc(tr.c.id),def(tr.c).name,r.x-10,r.y+r.h*.75,{tag:'埋伏',col:'#7dff8a',ms:900});FX.banner('有埋伏！',r.cx,r.y+r.h*.25,{col:'#9dff8a',size:Math.min(60,r.w*.3),ms:900});FX.burst('jade',r.cx,r.y+r.h*.8,22,1,{dir:-Math.PI/2,spread:.8});[0,70,140].forEach(t=>setTimeout(()=>FX.snd('drum'),t));}}for(const g of tr.fx)execFx(g,{card:tr.c,target:e,auto:true,x:0});if(!tr.c.temp)B.disc.push(tr.c);render();await sleep(380);}if(e.dead){render();continue;}}
     if(e.stun){e.stun=0;e.turncoat=0;fxAt(ei,'眩晕中','g','debuff');if(e.vuln>0)e.vuln--;if(e.weak>0)e.weak--;e.act='pulse';render();e.act=0;continue;}
     const m=move(e),strike=(n,times)=>{if(e.turncoat){const others=alive().filter(x=>x!==e);for(let k=0;k<(times||1);k++){let d=Math.max(0,n+e.str);if(e.weak>0)d=Math.floor(d*.75);if(!others.length||e.d.boss)d=Math.floor(d/2);const t=others.filter(x=>!x.dead).length?pick(others.filter(x=>!x.dead)):e,ab=Math.min(t.block,d);t.block-=ab;t.hp-=d-ab;fxAt(B.enemies.indexOf(t),'-'+(d-ab),'g','slash');if(t.hp<=0){t.hp=0;t.dead=true;}}sfx('hit');return;}
-      for(let k=0;k<(times||1);k++){const d=enemyDmg(e,n),ab=Math.min(B.block,d);B.block-=ab;R.hp-=d-ab;B.hitsNow++;fxAt('me',d-ab?'-'+(d-ab):'挡住',d-ab?'r':'g',d-ab?'hurt':'shield');if(R.hp<=0&&B.ward){R.hp=1;B.ward=0;B.wardUsed=1;B.block+=20;fxAt('me','丹书铁券！','g','shield');}}sfx(R.hp>0?'hurt':'lose');fire('hit',{target:e});};
+      for(let k=0;k<(times||1);k++){let d=enemyDmg(e,n);if(B.guard){d=Math.ceil(d/2);B.guard=0;fxAt('me','护卫挡下一半','g','shield');}const ab=Math.min(B.block,d);B.block-=ab;R.hp-=d-ab;B.hitsNow++;fxAt('me',d-ab?'-'+(d-ab):'挡住',d-ab?'r':'g',d-ab?'hurt':'shield');if(R.hp<=0&&B.ward){R.hp=1;B.ward=0;B.wardUsed=1;B.block+=20;fxAt('me','丹书铁券！','g','shield');}}sfx(R.hp>0?'hurt':'lose');fire('hit',{target:e});};
     e.act='pulse';
     if(m.k==='atk'){strike(m.n,m.times);e.act='lunge';}else if(m.k==='blk'){e.block+=m.n;fxAt(ei,'护甲 +'+m.n,'g','guard');sfx('blk');}else if(m.k==='buff'){e.str+=m.n;fxAt(ei,'蓄力 +'+m.n,'r','buff');}
     else if(m.k==='debuff'){if(m.atk){strike(m.atk,1);e.act='lunge';}B[m.s]+=m.n;fxAt('me',SNAME[m.s]+' +'+m.n,'r');}
@@ -269,11 +303,11 @@ function intentHTML(e){if(e.stun)return '<b class="buf" data-tip="眩晕中：�
 function render(){if(!B)return;hideTip();const sel=B.sel!=null&&B.hand[B.sel],selC=sel?B.hand[B.sel]:null;
   const tip=sel?(needsTarget(selC)?'点一个敌人作为目标':(COARSE?'再点一次这张牌打出':'')):'';
   app.innerHTML=topBar(`<span>第 ${B.turn} 回合</span>`)+`<div class="battle">${tip?`<div class="tip">${tip}</div>`:''}
-  <div class="foes">${B.enemies.map((e,i)=>`<div class="foe ${e.dead?'dead':''} ${e.d.boss?'boss':''} ${sel&&!e.dead?'pick':''} ${e.act||''}" data-foe="${i}"><div class="intent">${e.dead?'':intentHTML(e)}</div><div class="pic">${imgTag('enemy',e.id)}</div><div class="nm">${e.name}</div><div class="bar"><i style="width:${e.hp/e.maxhp*100}%"></i><b>${e.hp} / ${e.maxhp}</b></div><div class="sts">${stHTML(e)}</div></div>`).join('')}</div>
+  <div class="foes" style="--n:${B.enemies.length}">${B.enemies.map((e,i)=>`<div class="foe ${e.dead?'dead':''} ${e.d.boss?'boss':''} ${sel&&!e.dead?'pick':''} ${e.act||''}" data-foe="${i}"><div class="intent">${e.dead?'':intentHTML(e)}</div><div class="pic">${imgTag('enemy',e.id)}</div><div class="nm">${e.name}</div><div class="bar"><i style="width:${e.hp/e.maxhp*100}%"></i><b>${e.hp} / ${e.maxhp}</b></div><div class="sts">${stHTML(e)}</div></div>`).join('')}</div>
   ${COARSE&&sel?`<div class="preview">${cardHTML(selC,{battle:1})}</div>`:''}
   <div class="me"><div class="left"><div class="field">${B.field.map(it=>`<span class="tok ${it.pop?'pop':''}" data-tip="${def(it.c).name}（${it.left?'还有 '+it.left+' 回合发动':'驻场'}）：${it.c.up?def(it.c).descUp:def(it.c).desc}">${imgTag('liangshan',it.c.id)}${it.left?`<b>${it.left}</b>`:''}</span>`).join('')}${B.traps.map(it=>`<span class="tok trap ${it.pop?'pop':''}" data-tip="${def(it.c).name}（埋伏中）：${it.c.up?def(it.c).descUp:def(it.c).desc}">${imgTag('liangshan',it.c.id)}<b>伏</b></span>`).join('')}</div>
    <div class="plate" data-me="1"><div class="emb">${ICON('emblem')}<div class="orb" data-tip="义气：出牌要花的点数，每回合回到 ${BASE_ENERGY} 点。">${B.energy}</div></div>
-    <div class="pinfo"><div class="pname">梁山泊<span>义气 ${B.energy} / ${BASE_ENERGY}</span></div><div class="bar hpbar ${B.block>0?'blk':''}" data-tip="山寨生命：归零则这一趟到此为止。蓝边表示现在有护甲。"><i style="width:${Math.max(0,R.hp)/R.maxhp*100}%"></i><b>${Math.max(0,R.hp)} / ${R.maxhp}</b></div><div class="sts">${stHTML(B)}</div></div></div></div>
+    <div class="pinfo"><div class="pname">梁山泊<span>义气 ${B.energy} / ${BASE_ENERGY}</span></div><div class="bar hpbar ${B.block>0?'blk':''}" data-tip="山寨生命：归零则这一趟到此为止。蓝边表示现在有护甲。"><i style="width:${Math.max(0,R.hp)/R.maxhp*100}%"></i><b>${Math.max(0,R.hp)} / ${R.maxhp}</b></div><div class="sts">${stHTML(B)}${B.tig?`<em class="pbuf" data-tip="本回合打出过 ${B.tig} 位五虎将：之后打出的牌伤害和护甲 +${B.tig*50}%">五虎 +${B.tig*50}%</em>`:''}${B.cmd?'<em class="pbuf" data-tip="中军号令：下一张牌少花 2 点义气">号令 −2</em>':''}${B.guard?'<em class="pbuf" data-tip="护卫中军：山寨受到的下一次攻击伤害减半">护卫</em>':''}</div></div></div></div>
   <div class="hand ${B.deal?'deal':''}">${B.hand.map((c,i)=>cardHTML(c,{i,battle:1,style:'--i:'+i,cls:(costOf(c)>B.energy?'no ':'')+(B.sel===i?'sel':'')})).join('')}</div>
   <div class="endcol"><div class="lbl" data-tip="牌堆是还没抽到的牌；弃牌是用过的牌。牌堆抽完后，弃牌洗回牌堆。">牌堆 ${B.draw.length}　弃牌 ${B.disc.length}</div><button class="btn red big" data-act="end" ${B.busy||B.over?'disabled':''}>收兵</button></div></div></div>`;
   B.deal=false;B.field.forEach(it=>it.pop=0);B.traps.forEach(it=>it.pop=0);let meHurt=false;

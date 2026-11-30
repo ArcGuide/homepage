@@ -115,8 +115,8 @@ const POSTS={
  zj:{s:'下一张牌少花 2',n:'中军',who:'宋江 卢俊义 吴用 公孙胜 朱武',tip:'号令：打出后，本回合下一张牌少花 2 点义气'},
  ql:{s:'得 8 文',n:'钱粮',who:'柴进 李应',tip:'打出时得 8 文钱'},
  wh:{s:'之后伤害护甲 +50%',n:'五虎将',who:'关胜 林冲 秦明 呼延灼 董平',tip:'打出后，本回合之后打出的牌伤害和护甲 +50%（每多一位五虎将再 +50%）'},
- bp:{s:'首张打出：抽 1 张',n:'八骠骑',who:'花荣 徐宁 杨志 索超 张清 朱仝 史进 穆弘',tip:'先锋：作为本回合第一张牌打出时，抽 1 张牌'},
- xb:{s:'首位：敌人破绽 1',n:'小彪将',who:'黄信 孙立 宣赞 郝思文 韩滔 彭玘 单廷珪 魏定国 欧鹏 邓飞 燕顺 马麟 陈达 杨春 杨林 周通',tip:'出哨：本回合第一位小彪将打出时，使一个敌人露出破绽 1 回合'},
+ bp:{s:'每出过一位，抽 1 张',n:'八骠骑',who:'花荣 徐宁 杨志 索超 张清 朱仝 史进 穆弘',tip:'先锋接应：本回合每打出过一位别的八骠骑，这张牌打出时抽 1 张牌'},
+ xb:{s:'每出过一位伤害+2；首位破绽',n:'小彪将',who:'黄信 孙立 宣赞 郝思文 韩滔 彭玘 单廷珪 魏定国 欧鹏 邓飞 燕顺 马麟 陈达 杨春 杨林 周通',tip:'出哨：本回合每打出过一位别的小彪将，这张牌每下伤害 +2；本回合第一位小彪将打出时，还使一个敌人露出破绽 1 回合'},
  bt:{s:'每出过一位，伤害 +3',n:'步军头领',who:'鲁智深 武松 刘唐 雷横 李逵 燕青 杨雄 石秀 解珍 解宝',tip:'本回合每打出过一位步军头领，之后的步军头领每下伤害 +3'},
  bx:{s:'得 3 护甲',n:'步军将校',who:'樊瑞 鲍旭 项充 李衮 薛永 施恩 穆春 李忠 郑天寿 宋万 杜迁 邹渊 邹润 龚旺 丁得孙 焦挺 石勇',tip:'结阵：打出时山寨得 3 点护甲'},
  sj:{s:'每出过一位，少花 1',n:'水军头领',who:'李俊 张横 张顺 阮小二 阮小五 阮小七 童威 童猛',tip:'本回合每打出过一位水军头领，之后的水军头领少花 1 点义气'},
@@ -127,11 +127,11 @@ const POSTS={
  nt:{s:'敌人虚弱 1',n:'内探',who:'王英 扈三娘',tip:'打出时，使一个敌人虚弱 1 回合'},
  jz:{s:'首位：强化 1 张牌',n:'监造',who:'萧让 裴宣 蒋敬 孟康 金大坚 侯健 皇甫端 安道全 汤隆 凌振 李云 曹正 宋清 朱富 陶宗旺 郁保四',tip:'本回合第一位监造头领打出时，随机强化 1 张手牌（本场）'}};
 const POST={};{const byName={};for(const id in CARDS)if(+id<=108)byName[CARDS[id].name]=+id;for(const k in POSTS)for(const nm of POSTS[k].who.split(' ')){if(!byName[nm])console.warn('职务名单里没有这位：'+nm);POST[byName[nm]]=k;}}
-const postOf=c=>POST[c.id],tigerMul=()=>B?1+.5*(B.tig||0):1;
+const postOf=c=>POST[c.id],others=(c,k)=>B&&B.postIds?[...B.postIds].filter(id=>id!==c.id&&POST[id]===k).length:0,tigerMul=()=>B?1+.5*(B.tig||0):1;
 // 打出一张牌之前先办职务上的事（返回要不要重画）；计数放在牌的效果之后（postAfter）
 function postBefore(c,tg){const k=postOf(c);if(!k)return;const first=!B.postSeen[k],ctx={card:c,target:tg,x:0},rndFoe=()=>tg&&!tg.dead?tg:pick(alive()),say=t=>fxAt('me',t,'g','spark');
   if(k==='ql')execFx({t:'gold',n:8},ctx);
-  else if(k==='bp'){if(B.count===0){drawCards(1);say('先锋：抽 1 张');}}
+  else if(k==='bp'){const n=B.postIds.has(c.id)?0:others(c,k);if(n){drawCards(n);say('先锋接应：抽 '+n+' 张');}}
   else if(k==='xb'){if(first){const t=rndFoe();if(t)execFx({t:'apply',s:'vuln',n:1},{card:c,target:t,x:0});}}
   else if(k==='bx')execFx({t:'block',n:3,raw:1},ctx);
   else if(k==='jd'){if(first)execFx({t:'wine',n:1},ctx);}
@@ -140,7 +140,7 @@ function postBefore(c,tg){const k=postOf(c);if(!k)return;const first=!B.postSeen
   else if(k==='xx'){const t=alive().filter(e=>!e.d.boss).sort((a,b)=>a.hp-b.hp)[0];if(t&&t.hp<t.maxhp*.2)execFx({t:'execute',n:1e9},{card:c,target:t,x:0});}
   else if(k==='nt'){const t=rndFoe();if(t)execFx({t:'apply',s:'weak',n:1},{card:c,target:t,x:0});}
   else if(k==='jz'){if(first)execFx({t:'forge',n:1},ctx);}}
-function postAfter(c){const k=postOf(c);if(!k)return;B.postSeen[k]=1;if(k==='wh'){B.tig++;fxAt('me','五虎将：之后 +'+B.tig*50+'%','g','spark');}else if(k==='bt')B.btn++;else if(k==='sj')B.sjn++;else if(k==='zj'){B.cmd=1;fxAt('me','号令：下一张少花 2','g','spark');}}
+function postAfter(c){const k=postOf(c);if(!k)return;B.postSeen[k]=1;B.postIds.add(c.id);if(k==='wh'){B.tig++;fxAt('me','五虎将：之后 +'+B.tig*50+'%','g','spark');}else if(k==='bt')B.btn++;else if(k==='sj')B.sjn++;else if(k==='zj'){B.cmd=1;fxAt('me','号令：下一张少花 2','g','spark');}}
 const alive=()=>B.enemies.filter(e=>!e.dead);
 const BASE_ENERGY=9,BOND_CUT=2;
 function startBattle(kind){if(FX)FX.reset();const a=ACTS[R.act],grp=crowd(kind==='boss'?a.boss:pick(kind==='elite'?a.elite:a.normal));R.fights++;
@@ -150,7 +150,7 @@ function startBattle(kind){if(FX)FX.reset();const a=ACTS[R.act],grp=crowd(kind==
 function drawCards(n){for(let i=0;i<n;i++){if(!B.draw.length){if(!B.disc.length)return;B.draw=shuffle(B.disc);B.disc=[];}if(B.hand.length>=10)return;B.hand.push(B.draw.pop());}}
 // 驻场好汉的触发：turn 每回合开始 / end 回合结束 / play 每打出一张牌 / fac 每打出一位同阵营 / hit 每次被攻击
 function fire(trig,ctx){ctx=ctx||{};for(const it of B.field.slice()){if(it.c===ctx.src)continue;if(trig==='fac'&&ctx.fac!==def(it.c).fac)continue;for(const f of it.fx)if(f.trig===trig&&alive().length){it.pop=1;if(trig!=='play'&&trig!=='fac')it.trg='发动';execFx(f,{card:it.c,auto:true,target:ctx.target,x:0});}}}
-function startTurn(){B.tig=0;B.btn=0;B.sjn=0;B.cmd=0;B.guard=0;B.postSeen={};B.clock=0;B.hk=null;B.turn++;B.deal=true;B.block=0;B.energy=Math.max(0,BASE_ENERGY+B.nextEnergy);B.nextEnergy=0;B.played.clear();B.count=0;B.tstr=0;B.drunk=0;B.firstCut=0;B.hitsLast=B.hitsNow;B.hitsNow=0;drawCards(5+B.nextDraw);B.nextDraw=0;
+function startTurn(){B.tig=0;B.btn=0;B.sjn=0;B.cmd=0;B.guard=0;B.postSeen={};B.postIds=new Set();B.clock=0;B.hk=null;B.turn++;B.deal=true;B.block=0;B.energy=Math.max(0,BASE_ENERGY+B.nextEnergy);B.nextEnergy=0;B.played.clear();B.count=0;B.tstr=0;B.drunk=0;B.firstCut=0;B.hitsLast=B.hitsNow;B.hitsNow=0;drawCards(5+B.nextDraw);B.nextDraw=0;
   for(const it of B.field.slice())if(it.left){it.left--;it.pop=1;if(!it.left){B.field.splice(B.field.indexOf(it),1);if(fxOn()&&alive().length){const ts=alive().map(foeRc).filter(Boolean),fr=rc(app.querySelector('.foes'));if(fr&&ts.length){FX.show(artSrc(it.c.id),def(it.c).name,fr.cx,fr.y+fr.h*.55,{tag:'时辰到',col:'#ff8a3a',ms:900});if(it.dfx.some(f=>f.t==='dmg'))FX.E.boom({ts,me:meRc(),foes:fr});}}for(const f of it.dfx)if(alive().length)execFx(f,{card:it.c,auto:true,x:0});if(!it.c.temp)B.disc.push(it.c);}}
   fire('turn');B.busy=false;B.sel=null;B.opt=null;render();checkEnd();}
 function costOf(c){const d=def(c);if(d.unplayable)return 99;if(d.cost==='X')return B?Math.max(1,B.energy):0;let k=d.cost-(c.cut||0);if(B){if(d.bond.some(b=>B.played.has(b)))k-=BOND_CUT;k+=c.re||0;for(const f of fxOf(c))if(f.t==='cut')k-=f.n*cutN(f.k);if(B.count===0)k-=B.firstCut;for(const it of B.field)for(const f of it.fx)if(f.t==='facCut'&&it.c!==c&&def(it.c).fac===d.fac)k-=f.n;if(B.cmd)k-=2;if(POST[c.id]==='sj')k-=B.sjn||0;}return Math.max(0,k);}
@@ -179,7 +179,7 @@ function cardNow(c){const d=def(c),en=alive(),ctx={card:c},x=d.cost==='X'?B.ener
     let base=f.blockVal?vb:f.n*(f.perEnergy?x:1);if(f.grow)base+=c.grow||0;if(f.store)base+=f.store*kept;if(f.drunk)base+=f.drunk*B.drunk;if(f.wealth)base+=f.wealth*Math.min(6,Math.floor(R.gold/50));
     if(f.lowHp&&R.hp<R.maxhp/2){base=f.lowHp;hot=true;}if(f.vanguard&&B.count===0){base+=f.vanguard;hot=true;}if(f.combo){base+=f.combo*B.count;if(B.count>0)hot=true;}if(f.perHand)base+=f.perHand*Math.max(0,B.hand.length-(B.hand.includes(c)?1:0));
     if(f.sameFac){const k=[...B.played].filter(id=>CARDS[id].fac===d.fac).length;base+=f.sameFac*k;if(k)hot=true;}
-    if(!f.blockVal&&POST[c.id]==='bt'&&B.btn){base+=3*B.btn;hot=true;}if(B.tig)hot=true;if((f.store||f.storeTimes)&&kept>=3)hot=true;if((f.drunk||f.drunkTimes)&&B.drunk>0)hot=true;
+    if(!f.blockVal&&POST[c.id]==='bt'&&B.btn){base+=3*B.btn;hot=true;}if(!f.blockVal&&POST[c.id]==='xb'&&others(c,'xb')){base+=2*others(c,'xb');hot=true;}if(B.tig)hot=true;if((f.store||f.storeTimes)&&kept>=3)hot=true;if((f.drunk||f.drunkTimes)&&B.drunk>0)hot=true;
     let best=0,low=1e9,rep=1;for(const t of en){let v=base+(f.judo?Math.min(30,nextHit(t)):0);if(f.poisonX)v+=f.poisonX*t.poison;if(f.half&&t.hp<t.maxhp/2){v+=f.half;hot=true;}if(f.x2IfAtk&&intentAtk(t)){v*=2;hot=true;}v=Math.floor(v*tigerMul());
       v=Math.max(0,v+B.str+B.tstr);if(t.vuln>0||vv||(pv&&(en.length===1||!(f.aoe||f.random))))v=Math.floor(v*1.5);if(vw)v=Math.floor(v*.75);if(f.repeatIfVuln&&(t.vuln>0||vv)){hot=true;rep=2;}if(v>best)best=v;if(v<low)low=v;}
     if(f.dice||!en.length){nodm=true;continue;}const t0=f.times||1,tms=(t0+(f.storeTimes?f.storeTimes*kept:0)+(f.drunkTimes?Math.floor(B.drunk/f.drunkTimes):0))*rep;
@@ -192,7 +192,7 @@ function execFx(f,ctx){const c=ctx.card,cd=def(c);B.hk=FX?FX.hitKind(c.id):null;
   if(!condMet(f,c,ctx))return;
   const T=()=>ctx.target&&!ctx.target.dead?ctx.target:(ctx.auto?pick(alive()):alive()[0]),n=f.n*(f.perEnergy?ctx.x:1);
   if(f.t==='dmg'){let base=f.blockVal?B.block:n;if(f.grow)base+=c.grow||0;if(f.store)base+=f.store*(c.kept||0);if(f.drunk)base+=f.drunk*B.drunk;if(f.wealth)base+=f.wealth*Math.min(6,Math.floor(R.gold/50));if(f.dice){const r=1+rnd(f.dice);base*=r;fxAt('me','掷出 '+r+' 点','g','spark');}if(f.lowHp&&R.hp<R.maxhp/2)base=f.lowHp;if(f.vanguard&&B.count===0)base+=f.vanguard;if(f.combo)base+=f.combo*B.count;if(f.perHand)base+=f.perHand*B.hand.length;
-    if(f.sameFac)base+=f.sameFac*[...B.played].filter(id=>CARDS[id].fac===cd.fac).length;const pm=ctx.auto?1:tigerMul();if(!ctx.auto&&!f.blockVal&&POST[c.id]==='bt')base+=3*(B.btn||0);let total=0;const fixed=f.random||f.aoe?null:T();
+    if(f.sameFac)base+=f.sameFac*[...B.played].filter(id=>CARDS[id].fac===cd.fac).length;const pm=ctx.auto?1:tigerMul();if(!ctx.auto&&!f.blockVal&&POST[c.id]==='bt')base+=3*(B.btn||0);if(!ctx.auto&&!f.blockVal&&POST[c.id]==='xb')base+=2*others(c,'xb');let total=0;const fixed=f.random||f.aoe?null:T();
     const one=t=>{if(!t||t.dead)return;let v=base+(f.judo?Math.min(30,nextHit(t)):0);if(f.poisonX)v+=f.poisonX*t.poison;if(f.half&&t.hp<t.maxhp/2)v+=f.half;if(f.x2IfAtk&&intentAtk(t))v*=2;v=Math.floor(v*pm);const was=t.dead;total+=hitEnemy(t,v,f.pierce);if(f.repeatIfVuln&&t.vuln>0)total+=hitEnemy(t,v,f.pierce);if(f.killGold&&t.dead&&!was){R.gold+=f.killGold;fxAt('me','+'+f.killGold+' 文','g','spark');sfx('gold');}};
     const tms=(f.times||1)+(f.storeTimes?f.storeTimes*(c.kept||0):0)+(f.drunkTimes?Math.floor(B.drunk/f.drunkTimes):0);const gap=FX&&FX.sig(c.id)&&FX.sig(c.id).own?230:tms<=3?110:tms<=5?90:70;for(let k=0;k<tms;k++){B.heavy=tms>=3&&k===tms-1?1:0;if(f.random)one(pick(alive()));else if(f.aoe)alive().forEach(one);else one(fixed&&!fixed.dead?fixed:(ctx.auto?null:alive()[0]));B.clock=(B.clock||0)+gap;}B.heavy=0;
     if(f.lifesteal&&total>0){R.hp=Math.min(R.maxhp,R.hp+total);fxAt('me','+'+total,'g','spark');}if(f.grow)c.grow=(c.grow||0)+f.grow;sfx('hit');}

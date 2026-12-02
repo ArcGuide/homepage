@@ -64,7 +64,7 @@
       }
       if (x.fx.bigHit && r() < x.fx.bigHit) { dmg *= 8; big = true; }
       dmg *= 1 - Math.min(0.8, y.def || 0);
-      if (x.stack) { x.hits = (x.hits || 0) + 1; dmg += x.stack * x.hits * (x.hits + 1) / 2; } // 第 N 下额外 stack×(1+…+N)
+      if (x.stack) { x.hits = (x.hits || 0) + 1; dmg += x.stack * x.hits; } // 第 N 下额外 stack×N
       hurt(y, dmg, x, true);
       snap({ t: 'hit', who: side(x), dmg: y.byHits ? 1 : Math.max(1, Math.round(dmg)), crit: crit || big, label });
       const th = (y.fx.thorns || 0) + (y.thornLow ? y.thornLow * (1 - Math.max(0, y.hp) / y.maxhp) : 0); // 干戚舞：血越少反弹越多

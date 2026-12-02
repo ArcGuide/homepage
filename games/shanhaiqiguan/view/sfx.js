@@ -184,7 +184,7 @@
 
   // ---------- 录音素材：assets/sfx 里的 m4a，开局预先解码 ----------
   const ULT_REC = ['yinglong', 'tubo', 'jiuweihu', 'yayu', 'chiyou', 'xingtian'];
-  const SK_REC = ['xushui', 'zhenyi', 'fenshen', 'ganqi', 'denglin', 'benpao', 'fanzhen', 'zhenmu', 'duxue', 'duze', 'fusheng', 'jizou', 'huanxing', 'tianhai', 'zhanchi'];
+  const SK_REC = ['xushui', 'zhenyi', 'fenshen', 'ganqi', 'denglin', 'benpao', 'fanzhen', 'zhenmu', 'duze', 'fusheng', 'jizou', 'huanxing', 'tianhai', 'zhanchi'];
   const REC = {};
   function load(name) {
     if (REC[name] || offline || !ac()) return;

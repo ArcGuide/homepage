@@ -34,6 +34,7 @@
 
     const dead = (c) => c.hp <= 0;
     const hurt = (c, dmg, foe, hit) => { // 处理吸收和保命
+      if (foe && dmg > 0) foe.dealt = (foe.dealt || 0) + dmg; // 九首吞山要知道这一场一共打出多少
       if (c.byHits) { if (hit) c.hp -= 1; return; } // 玄虎：不看伤害，只数挨了几下；反伤、毒这些不算
       if (c.absorb) { c.absorbed = (c.absorbed || 0) + dmg; return; }
       if (c.shield > 0) { const v = Math.min(dmg, c.shield / 2); c.shield -= v * 2; dmg -= v; if (dmg <= 0) return; } // 形夭血盾：2 点血盾抵 1 点伤害
@@ -89,8 +90,8 @@
         y.stun = 2; hurt(y, 12, x); snap({ t: 'skill', who: side(x), name: '暴雨', dmg: 12 });
       }
       if (x.fx.stunEvery && round % x.fx.stunEvery === 0) { y.stun = 1; snap({ t: 'skill', who: side(x), name: '震晕' }); }
-      const nine = !!x.nine; // 九首吞山：加持期间每下都打 9 段
-      if (nine) snap({ t: 'skill', who: side(x), name: '九首吞山' });
+      const nine = !!x.nineP && r() < x.nineP; // 九首连噬：按概率九首齐咬，打 9 段
+      if (nine) snap({ t: 'skill', who: side(x), name: '九首连噬' });
       let rage = 0; // 血祭：20% 概率献 5% 最大血，连打几下
       if (!nine && x.rage && r() < 0.2) { const cost = x.avatar ? 0 : Math.min(x.hp - 1, x.maxhp * 0.05); if (cost >= 0) { x.hp -= cost; rage = x.rage; snap({ t: 'skill', who: side(x), name: '血祭' }); } }
       const n = nine ? 9 : rage || x.fx.multi || 1;
@@ -122,6 +123,6 @@
     if (dead(d) && !dead(a)) winner = 'a';
     else if (dead(a)) winner = 'd';
     else { timeout = true; winner = 'draw'; }
-    return { winner, log, aHp: Math.max(0, a.hp), dHp: Math.max(0, d.hp), aAbs: a.absorbed || 0, dAbs: d.absorbed || 0, aShield: a.shield, dShield: d.shield, timeout, charmed: false, lampUsed: !!a.lampUsed, dLampUsed: !!d.lampUsed, aSaved: !!a.saved, dSaved: !!d.saved };
+    return { winner, log, aDealt: a.dealt || 0, aHp: Math.max(0, a.hp), dHp: Math.max(0, d.hp), aAbs: a.absorbed || 0, dAbs: d.absorbed || 0, aShield: a.shield, dShield: d.shield, timeout, charmed: false, lampUsed: !!a.lampUsed, dLampUsed: !!d.lampUsed, aSaved: !!a.saved, dSaved: !!d.saved };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

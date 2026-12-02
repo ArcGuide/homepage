@@ -123,7 +123,7 @@
     return {
       kind: 'hero', pid: p.id, heroId: p.hero, name: SJ.HEROES[p.hero].name, hp: p.hp, maxhp: p.maxhp, atk: st.atk, def: st.def, dodge: st.dodge, proc: st.proc, crit: 0.1 + stat(p, 'crit') + pv(p, 'avatar'),
       bloodEdge: pv(p, 'bloodEdge'), rage: pv(p, 'rage'), avatar: hasBuff(p, 'avatar'), fear: pv(p, 'fear'), thornLow: pv(p, 'thornLow'), critLow: pv(p, 'critLow'),
-      fx: { thorns: stat(p, 'thorn') || undefined, lifesteal: stat(p, 'lifesteal') || undefined }, undying: hasBuff(p, 'undying'), poisonHit: hasBuff(p, 'venom'), twin: hasBuff(p, 'twin'), absorb: hasBuff(p, 'absorb'), shield: hasBuff(p, 'pool') ? p.pool || 0 : 0, scorch: pv(p, 'scorch'), stack: pv(p, 'stackHit'), nine: hasBuff(p, 'nine'), pctHit: p.hero === 'jingwei' && p.sk[0] ? (p.sk[3] ? 0.17 : 0.09) : 0, xtLow: p.hero === 'xingtian' ? pv(p, 'lowHp') : 0,
+      fx: { thorns: stat(p, 'thorn') || undefined, lifesteal: stat(p, 'lifesteal') || undefined }, undying: hasBuff(p, 'undying'), poisonHit: hasBuff(p, 'venom'), twin: hasBuff(p, 'twin'), absorb: hasBuff(p, 'absorb'), shield: hasBuff(p, 'pool') ? p.pool || 0 : 0, scorch: pv(p, 'scorch'), stack: pv(p, 'stackHit'), nineP: hasBuff(p, 'nine') ? 1 : pv(p, 'nineP'), pctHit: p.hero === 'jingwei' && p.sk[0] ? (p.sk[3] ? 0.17 : 0.09) : 0, xtLow: p.hero === 'xingtian' ? pv(p, 'lowHp') : 0,
       blind: p.status.blind ? 0.25 : 0, sealed: !!p.status.seal, lowHpAtk: ownFx(s, p, 'lowHpAtk'), lamp: lampTile >= 0 ? lampTile : null,
     };
   }
@@ -219,6 +219,10 @@
   SJ.silencer = (s, p) => s && s.players.find((q) => q !== p && q.alive && hasBuff(q, 'qianli'));
   SJ.canCast = (p, i, s) => { const k = SJ.SKILLS[p.hero][i]; return !!k.go && !SJ.silencer(s || SJ._s, p) && p.sk[i] > 0 && (p.cd[i] <= 0 || (p.art && p.art.id === 'xinghupan' && p.art.uses > 0)) && (!k.can || k.can(p, s || SJ._s)); };
   // 土府：站在自家建筑上，而且这座还不是土府
+  // 蛇卵：停在别人的建筑上，这里还没有蛇卵
+  SJ.canEgg = (s, p) => { const t = s.tiles[p.pos]; return !!t.b && t.owner != null && t.owner !== p.id && !SJ.eggOf(t); };
+  // 蛇卵只在建筑还归原主人时有效；建筑塌了或换了主人，蛇卵就没了
+  SJ.eggOf = (t) => (t.egg && t.b && t.owner === t.egg.w ? t.egg : null);
   SJ.canTufu = (s, p) => { const t = s.tiles[p.pos]; return t.owner === p.id && !!t.b && SJ.BUILDINGS[t.b].branch !== 'tufu'; };
 
   function addBuff(p, k, v, n) { p.buffs = p.buffs.filter((b) => b.k !== k); p.buffs.push({ k, v, n }); }
@@ -339,6 +343,11 @@
         t.b = `${p.race}_tufu_${b.level === 3 ? '3a' : b.level}`; t.hp = null;
         await io.ev({ t: 'tile', tile: p.pos, built: true, pid: p.id });
       },
+      egg: async () => { // 蛇卵：盖在脚下这座别人的建筑上
+        const t = s.tiles[p.pos]; t.egg = { o: p.id, w: t.owner };
+        await io.ev({ t: 'tile', tile: p.pos });
+        await io.ev({ t: 'msg', kind: 'skill', text: `${p.name}在${SJ.bdef(t).name}上产下了蛇卵，以后停在这里不用交过路费` });
+      },
       tiger: async () => { // 玄虎出柙：在身后放出，中立
         const at = p.from != null ? p.from : p.pos;
         s.beasts.push({ pos: at, from: p.pos, o: p.id, hp: SJ.tigerHp(s), maxhp: SJ.tigerHp(s) });
@@ -389,7 +398,7 @@
     };
     // 效果按写的顺序一个个跑完
     const queue = [];
-    for (const name of ['heal', 'gold', 'dash', 'summon', 'behind', 'candle', 'reclaim', 'healAll', 'elixir', 'repairAll', 'goodCards', 'claimLand', 'ghosts', 'tufu', 'tiger', 'spread', 'phantom']) { const f = g[name]; g[name] = (...x) => { queue.push(() => f(...x)); }; }
+    for (const name of ['heal', 'gold', 'dash', 'summon', 'behind', 'candle', 'reclaim', 'healAll', 'elixir', 'repairAll', 'goodCards', 'claimLand', 'ghosts', 'tufu', 'tiger', 'spread', 'phantom', 'egg']) { const f = g[name]; g[name] = (...x) => { queue.push(() => f(...x)); }; }
     k.go(g, lv);
     for (const f of queue) { if (p.alive && !s.over) await f(); }
     if (p.alive && !s.over) await io.ev({ t: 'casted', pid: p.id, sk: k.id }); // 效果已经生效，画面可以换造型了
@@ -553,6 +562,25 @@
   }
   SJ._ghostRob = ghostRob;
 
+  // 九首吞山：这一场打出的伤害总量，原样砸到同一个主人另外两座随机建筑上；砸塌的变回无主，不算相柳拆的
+  async function swallow(s, io, p, owner, i0, dmg) {
+    const c = s.tiles.map((t, j) => j).filter((j) => j !== i0 && s.tiles[j].owner === owner.id && s.tiles[j].b);
+    const hit = [];
+    while (hit.length < 2 && c.length) hit.push(c.splice(ri(s, c.length), 1)[0]);
+    if (!hit.length) return;
+    await io.ev({ t: 'msg', kind: 'skill', text: `九首吞山：${dmg} 点伤害砸向${owner.name}的另外 ${hit.length} 座建筑` });
+    for (const j of hit) {
+      const t = s.tiles[j], nm = SJ.bdef(t).name;
+      t.hp = (t.hp != null ? t.hp : SJ.tileMaxHp(t)) - dmg;
+      if (t.hp <= 0) {
+        t.hp = 0;
+        const stay = await onDestroyed(s, io, j, null);
+        if (!stay) { Object.assign(t, { owner: null, b: null, stop: 0, hp: null, egg: null }); await io.ev({ t: 'msg', text: `${nm} 被九首吞山砸塌，变回无主之地` }); }
+      }
+      await io.ev({ t: 'tile', tile: j });
+    }
+  }
+
   async function attackTile(s, io, p, i, toll, forced) {
     const t = s.tiles[i], owner = s.players[t.owner], lv = Math.max(1, SJ.tileLevel(t));
     const A = heroC(s, p), D = buildingC(s, i, A);
@@ -562,6 +590,7 @@
     const res = SJ.fight(A, D, s.rng);
     p.hp = Math.min(p.maxhp, Math.round(res.aHp)); keepShield(p, res.aShield);
     await io.ev({ t: 'battle', kind: 'tile', a: A, d: D, res, tile: i, forced, pid: p.id });
+    if (hasBuff(p, 'splash') && res.aDealt > 0) await swallow(s, io, p, owner, i, Math.round(res.aDealt));
     await afterFight(s, io, p, res.aAbs);
     if (res.lampUsed) await useLamp(s, io, p, A.lamp);
     headCd(p, res.aSaved);
@@ -967,6 +996,7 @@
       return;
     }
     if (t.owner === p.id) {
+      if (SJ.eggOf(t)) { const o = s.players[t.egg.o]; t.egg = null; await io.ev({ t: 'tile', tile: i }); await io.ev({ t: 'msg', text: `${p.name} 清掉了${o.name}留在这里的蛇卵` }); }
       if (t.hp != null) { t.hp = null; await io.ev({ t: 'tile', tile: i }); await io.ev({ t: 'msg', text: `${p.name} 修好了这里的建筑` }); }
       await buildHere(s, io, p, i);
       const bd = SJ.bdef(t);
@@ -978,6 +1008,7 @@
       return;
     }
     const owner = s.players[t.owner];
+    if (SJ.eggOf(t) && t.egg.o === p.id) { await io.ev({ t: 'msg', kind: 'skill', text: `${p.name} 回到自己的蛇卵旁，不用交过路费` }); return; }
     if (hasArt(p, 'xinghuzhui')) { await io.ev({ t: 'msg', kind: 'skill', text: `${p.name} 带着星弧吊坠，免交过路费` }); return; }
     const lit = pv(p, 'candleToll') && nearCandle(s, i, p.id) ? pv(p, 'candleToll') : 0;
     const toll = Math.round(SJ.toll(s, i) * Math.max(0, 1 - pv(p, 'tollCut') - lit) * (1 + pv(p, 'tollMore'))); // 干戚舞的代价：过路费 +50%
@@ -1429,6 +1460,10 @@
       const thief = nb || (p.status.leech ? s.players[p.leechBy] : null);
       if (thief && thief.alive) { gain(s, thief, inc); if (inc) { if (!nb) await io.ev({ t: 'msg', text: `${p.name} 毒性未退，这回合 ${Math.round(inc)} 金收入被${thief.name}吸走` }); await io.ev({ t: 'toll', pid: p.id, to: thief.id, n: Math.round(inc) }); } }
       else { gain(s, p, inc); if (inc) await io.ev({ t: 'gold', pid: p.id, n: Math.round(inc), why: '收入' }); }
+      if (p.status.leech && p.alive) { // 毒泽：每回合再被吸走 4 血给相柳
+        const o = s.players[p.leechBy];
+        if (o && o.alive && o !== p) { const v = Math.min(4, p.hp); const hv = heal(o, v); if (hv) await io.ev({ t: 'heal', pid: o.id, n: hv }); await hurtPlain(s, io, p, v, '被毒泽吸干'); }
+      }
       // 状态结算
       const st = p.status;
       let dot = (st.poison ? SJ.TUNE.poison : 0) + (st.burn ? SJ.TUNE.burn : 0) + (st.curse ? SJ.TUNE.curse : 0);

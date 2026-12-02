@@ -278,7 +278,7 @@
     const st = $('#stage'); if (!st) return;
     const t = S.tiles[i], { x, y } = iso(i);
     const rally = t.b && t.owner != null && S.players[t.owner].buffs.some((b) => b.k === 'towerAtk');
-    const key = `${rally}|${t.owner}|${t.b}|${t.hp == null ? '' : Math.round(t.hp)}|${t.m ? `${t.m.k}:${Math.round(t.m.hp || 0)}` : ''}|${t.s ? t.s.k : ''}|${t.chest}`;
+    const key = `${rally}|${t.owner}|${t.b}|${t.hp == null ? '' : Math.round(t.hp)}|${t.m ? `${t.m.k}:${Math.round(t.m.hp || 0)}` : ''}|${t.s ? t.s.k : ''}|${t.chest}|${SJ.eggOf(t) ? 1 : ''}`;
     if (tileKey[i] === key && !pop) return;
     tileKey[i] = key;
     (sprites[i] || []).forEach((e) => e.remove());
@@ -296,6 +296,7 @@
       if (t.m.hp != null) list.push(h(`<div class="bhp" style="left:${x}px;top:${y + 12}px;z-index:${Math.round(y) + 1}"><i style="width:${Math.max(4, t.m.hp / (mo.hp * t.m.sc) * 100)}%"></i></div>`));
     }
     if (t.s) list.push(h(`<div class="sprite bld" style="left:${x + 16}px;top:${y + 14}px;width:60px;height:56px;z-index:${Math.round(y) + 2}">${img('sm_' + t.s.k)}</div>`));
+    if (SJ.eggOf(t)) list.push(h(`<div class="sprite bld egg" style="left:${x}px;top:${y + 18}px;width:70px;height:62px;z-index:${Math.round(y) + 3}">${img('sm_egg', '蛇卵')}</div>`));
     if (t.chest) list.push(h(`<div class="sprite bld glow" style="left:${x}px;top:${y + 8}px;width:58px;height:54px;z-index:${Math.round(y) + 2}">${img('chest')}</div>`));
     list.forEach((e) => st.append(e));
     sprites[i] = list;
@@ -325,7 +326,7 @@
     berserk: (p) => has(p, 'avatar'),
     spirit: (p) => has(p, 'pool'),
     sunrun: (p) => p.bonusTurns > 0,
-    hydra: (p) => has(p, 'nine'),
+    hydra: (p) => has(p, 'splash') || has(p, 'nine'),
     zhuolu: (p) => has(p, 'towerAtk'), // 涿鹿号令：和自家建筑一样泛金光
     rite: (p) => has(p, 'deathRite') || has(p, 'riteAfter'), // 向死而生：献祭 5 回合 + 余效 2 回合
     riteend: (p) => has(p, 'riteAfter') && !has(p, 'deathRite'),
@@ -430,6 +431,7 @@
       txt += `<br>${T.name}：${T.desc}`;
     }
     if (t.s) { const sm = SJ.SUMMONS[t.s.k]; txt += `<br>${S.players[t.s.o].name} 的${sm.name}，${t.s.perm ? '一直都在' : `还有 ${t.s.n} 轮`}。`; }
+    if (SJ.eggOf(t)) txt += `<br>上面有${S.players[t.egg.o].name}的蛇卵：${S.players[t.egg.o].name}停在这里不用交过路费，主人停在这里才能清掉。`;
     if (t.chest) txt += '<br>这里有天降宝箱，走过就能捡。';
     for (const bt of S.beasts || []) if (bt.pos === i) { pic = 'monster_xuanhu'; txt += `<br>玄虎在这里，攻击 ${SJ.tigerAtk()}。每轮走一格，停在建筑上就打。`; }
     for (const ph of S.phantoms || []) if (ph.pos === i) txt += `<br>${S.players[ph.o].name}的虚影在这里，身上还有 ${ph.gold} 金。`;

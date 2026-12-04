@@ -267,10 +267,10 @@ async function play(i,target,opt,free){const c=B.hand[i];if(!c)return;const cd=d
   fire('play',{src:c});fire('fac',{src:c,fac:cd.fac});
   if(!free&&fxs.some(f=>f.t==='follow'))for(const b of cd.bond){const j=B.hand.findIndex(h=>h.id===b);if(j>=0&&alive().length&&!B.over){B.clock=0;render();if(fxOn()){FX.banner('结义！',innerWidth/2,innerHeight*.42,{col:'#ffe27a',size:Math.min(90,innerWidth*.09),ms:650});FX.snd('gong');const m=meRc();FX.burst('gold',m.cx,m.cy,16);}await sleep(380);await play(j,tg,null,true);if(!B)return;}}
   B.busy=false;render();B.clock=0;checkEnd();}
-// 点将：从自己的牌堆（没有就从弃牌堆）里亮出三张符合条件的，挑一张到手牌
+// 点将：从自己的牌堆里亮出三张符合条件的（不够三张就从弃牌堆补），挑一张到手牌
 function tutor(pool,card){const ok=h=>{const d=def(h);if(d.unplayable||d.id>113)return false;return pool==='任意'||(pool==='结义'?def(card).bond.includes(h.id):pool==='天罡'?h.id<=36:pool==='地煞'?h.id>36&&h.id<=108:FAC[d.fac]===pool);};
-  let pile=B.draw,l=pile.filter(ok);if(!l.length){pile=B.disc;l=pile.filter(ok);}if(!l.length){drawCards(1);return Promise.resolve();}const three=shuffle(l).slice(0,3);
-  const take=h=>{pile.splice(pile.indexOf(h),1);if(B.hand.length<10)B.hand.push(h);else B.disc.push(h);};if(window.__fast){take(three[0]);return Promise.resolve();}
+  const three=shuffle(B.draw.filter(ok)).slice(0,3);if(three.length<3)three.push(...shuffle(B.disc.filter(ok)).slice(0,3-three.length));if(!three.length){drawCards(1);return Promise.resolve();}
+  const take=h=>{const pile=B.draw.includes(h)?B.draw:B.disc;pile.splice(pile.indexOf(h),1);if(B.hand.length<10)B.hand.push(h);else B.disc.push(h);};if(window.__fast){take(three[0]);return Promise.resolve();}
   return new Promise(res=>{modal.innerHTML=`<h3>点将：请哪一位到手牌？</h3><div class="grid">${three.map((h,k)=>cardHTML(h,{i:k})).join('')}</div>`;modal.classList.remove('hide');
     modal.onclick=e=>{const el=e.target.closest('.card');if(!el)return;modal.classList.add('hide');take(three[+el.dataset.i]);sfx('win');res();};});}
 function checkEnd(){if(B.over)return true;if(R.hp<=0){B.over=true;R.hp=0;later(showLose,900);return true;}if(!alive().length){B.over=true;const boss=B.enemies.some(e=>e.d.boss);if(fxOn()&&boss){FX.tint('radial-gradient(#5a3a00aa,#000a)',1500);FX.banner('大捷',innerWidth/2,innerHeight*.38,{col:'#ffe27a',size:Math.min(190,innerWidth*.2),ms:1500});FX.fall('rain',110,1100);FX.snd('gong');setTimeout(()=>FX.snd('chime'),300);}later(showReward,boss?1700:900);return true;}return false;}

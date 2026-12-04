@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-transform">
+<title>只有 20 个用户，留存率怎么算才有意义？｜星弧 STARC</title>
+<meta name="description" content="只有 20 个用户时留存率怎么算：公式、为什么百分比不稳、该按人记录什么。">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<link rel="canonical" href="https://starc.institute/cn/blog/measure-retention-20-users.html">
+<link rel="alternate" hreflang="en" href="https://starc.institute/blog/measure-retention-20-users.html">
+<link rel="alternate" hreflang="zh-CN" href="https://starc.institute/cn/blog/measure-retention-20-users.html">
+<link rel="alternate" hreflang="x-default" href="https://starc.institute/blog/measure-retention-20-users.html">
+<link rel="alternate" type="application/rss+xml" title="STARC 博客" href="https://starc.institute/cn/blog/feed.xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="STARC Institute · 星弧">
+<meta property="og:title" content="只有 20 个用户，留存率怎么算才有意义？｜星弧 STARC">
+<meta property="og:description" content="只有 20 个用户时留存率怎么算：公式、为什么百分比不稳、该按人记录什么。">
+<meta property="og:url" content="https://starc.institute/cn/blog/measure-retention-20-users.html">
+<meta property="og:image" content="https://starc.institute/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@Starc_Institute">
+<meta name="theme-color" content="#0a1230">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+<link rel="manifest" href="/favicon/site.webmanifest">
+<link rel="stylesheet" href="/assets/site.css?v=726f34aa">
+<meta property="article:published_time" content="2026-12-04">
+<meta property="article:modified_time" content="2026-12-04">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "只有 20 个用户，留存率怎么算才有意义？", "description": "只有 20 个用户时留存率怎么算：公式、为什么百分比不稳、该按人记录什么。", "datePublished": "2026-12-04", "dateModified": "2026-12-04", "inLanguage": "zh-CN", "mainEntityOfPage": "https://starc.institute/cn/blog/measure-retention-20-users.html", "image": "https://starc.institute/images/og.png", "author": {"@type": "Organization", "name": "STARC Institute", "url": "https://starc.institute/", "sameAs": ["https://x.com/Starc_Institute"]}, "publisher": {"@type": "Organization", "name": "STARC Institute", "url": "https://starc.institute/", "logo": {"@type": "ImageObject", "url": "https://starc.institute/images/logo.png"}}, "keywords": "小产品 留存率 怎么算, 用户很少 留存率, 20 个用户 留存, 早期产品 留存 怎么看, 学生 产品 留存率"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "星弧", "item": "https://starc.institute/cn/"}, {"@type": "ListItem", "position": 2, "name": "博客", "item": "https://starc.institute/cn/blog/"}, {"@type": "ListItem", "position": 3, "name": "只有 20 个用户，留存率怎么算才有意义？", "item": "https://starc.institute/cn/blog/measure-retention-20-users.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "20 个用户的产品，留存率多少算好？", "acceptedAnswer": {"@type": "Answer", "text": "这个规模没有可靠的参照。网上流传的“次日留存 40%”之类的平均数没有给出来源，而且来自大得多的产品。更有意义的是拿自己的前后两批用户比。"}}, {"@type": "Question", "name": "朋友和同学用了，要不要算进去？", "acceptedAnswer": {"@type": "Answer", "text": "可以算，但要单独列一行。熟人回来往往是给面子，所以要把“非熟人”的留存单独报出来。"}}, {"@type": "Question", "name": "需要接数据分析工具吗？", "acceptedAnswer": {"@type": "Answer", "text": "20 个人不需要。一张表格，每个用户一行，写上开始日期、之后哪几周回来过、原因，就够了。用户多到看不过来时再接工具。"}}, {"@type": "Question", "name": "低频工具类产品也要看留存吗？", "acceptedAnswer": {"@type": "Answer", "text": "不一定。一位产品经理在人人都是产品经理上的复盘里写到，低频工具留存本来就低，他们把核心指标换成了功能使用率。你可以看用户有没有完成他来做的那件事。"}}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/cn/"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 31 Q19 17 38 21" stroke="#5aa9ff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M25 5l1.7 4.6 4.6 1.7-4.6 1.7-1.7 4.6-1.7-4.6-4.6-1.7 4.6-1.7z" fill="#e8eeff"/></svg><span class="brand-name">STARC</span><span class="brand-sub">星弧</span></a>
+    <nav class="nav" aria-label="Main"><a href="/cn/opc.html">一人公司计划</a><a href="/cn/research.html">科研合作</a><a href="/cn/blog/" aria-current="page">博客</a><a href="/cn/transparency.html">运作方式</a><a href="/cn/blogs.html">研究导读</a><a href="/cn/faq.html">常见问题</a><a class="lang" href="/blog/measure-retention-20-users.html" hreflang="en">EN</a><a class="btn" href="#wechat">申请</a></nav>
+    <details class="menu"><summary>菜单</summary><div class="menu-panel"><a href="/cn/opc.html">一人公司计划</a><a href="/cn/research.html">科研合作</a><a href="/cn/blog/" aria-current="page">博客</a><a href="/cn/transparency.html">运作方式</a><a href="/cn/blogs.html">研究导读</a><a href="/cn/faq.html">常见问题</a><a href="/blog/measure-retention-20-users.html">EN</a><a href="#wechat">申请</a></div></details>
+  </div>
+</header>
+<main id="main"><section class="hero small"><svg class="arcs" viewBox="0 0 1600 600" preserveAspectRatio="none" aria-hidden="true"><path d="M-80 590 Q760 650 1680 250" stroke="#5aa9ff" stroke-width="2" fill="none" opacity=".85"/><path d="M-80 540 Q820 600 1680 170" stroke="#5aa9ff" stroke-width="1" fill="none" opacity=".35"/><path d="M-80 470 Q900 520 1680 60" stroke="#8fbcff" stroke-width="1" fill="none" opacity=".18"/><path d="M-80 640 Q700 680 1680 350" stroke="#2f7bff" stroke-width="6" fill="none" opacity=".12"/></svg><div class="wrap"><div class="crumbs"><a href="/cn/blog/">博客</a> / 一人公司</div><h1>只有 20 个用户，留存率怎么算才有意义？</h1><p class="lead">只有 20 个用户时留存率怎么算：公式、为什么百分比不稳、该按人记录什么。</p><p class="byline">星弧 STARC · <time datetime="2026-12-04">2026-12-04</time></p></div></section><article class="article post"><div class="wrap"><section><div class="answer"><div class="eyebrow">简短回答</div><p>只有 20 个用户时，留存率照常按同期群算（在某个时间窗口里回来的人数 ÷ 起始人数），但要先去掉你自己和测试账号，并且每个百分比旁边都写上原始人数。20 人里每个人就是 5 个百分点，所以这个数只能当粗略信号；真正有用的是逐个记录谁回来了、谁没回来、为什么。</p></div><h2>只有 20 个用户，留存率怎么算才有意义？</h2>
+<p>你做了一个小程序或小网站，发到群里、发到小红书，来了 20 个人。有人第二周还在用，有人再也没打开过。你想知道：这到底算不算成？</p>
+<p>我们读了几份公开材料：<a href="https://help.aliyun.com/zh/document_detail/250881.html">阿里云帮助中心的《留存分析》文档</a>，讲留存率的标准算法；人人都是产品经理上齐超的<a href="https://www.woshipm.com/operate/3126277.html">《冷启动策略深度解析：不断踩坑，不断填坑》</a>（2019 年）；GrowingIO 数据分析师檀润洋的<a href="https://www.36kr.com/p/1721369313281">《产品经理：从0到1搭建产品留存分析体系》</a>（2017 年，36 氪转载，作者所在公司做数据分析产品）；谢瘦瘦的<a href="https://www.woshipm.com/operate/4246500.html">《低频工具产品，如何做好冷启动？》</a>（2020 年）；另外参考了尼尔森诺曼集团 Raluca Budiu 的一篇<a href="https://www.nngroup.com/articles/5-test-users-qual-quant/">关于小样本的英文文章</a>（2021 年）。</p>
+<p>先说实话：这几份材料都没有专门讲“只有二十来个用户”时留存率该怎么看。下面是它们的共识，加上我们自己对这个场景的做法。</p>
+<h2>公式和大产品一样</h2>
+<p>几份材料对算法的说法一致：按“同期群”算。阿里云的文档把留存率定义为完成初始行为的用户里，之后又活跃的人所占的比例，并且同一个用户在一天、一周或一个月里“只计数一次”。齐超的文章也给出了按新增用户分批计算次日、7 日、30 日留存的公式。</p>
+<p>放到你的 20 个用户上：</p>
+<ul><li><strong>起始人群</strong>：同一周第一次用的人。人太少时，按周分组比按天分组更有用。</li><li><strong>回访窗口</strong>：比如“第二周内又用过一次”。</li><li><strong>留存率</strong>：回来的人数 ÷ 起始人数。</li></ul>
+<p>有一个细节值得注意：阿里云文档在结果里把“初始行为用户数”和留存率并排显示。人少的时候，这个人数比百分比更重要。</p>
+<h2>为什么 20 个人的百分比不稳</h2>
+<p>这些材料大多没有讨论小样本，这是它们的空白。我们用两个来源补上。</p>
+<p>尼尔森诺曼集团那篇文章说，少量用户做出来的数字“不精确”，定量研究他们通常建议 30 人以上。我们按统计上常用的 Wilson 区间算了几个 20 人的例子（95% 区间，我们自己的计算）：</p>
+<div class="table-wrap"><table><thead><tr><th>20 人里回来几个</th><th>留存率</th><th>合理范围大约</th></tr></thead><tbody><tr><td>3</td><td>15%</td><td>5% 到 36%</td></tr><tr><td>5</td><td>25%</td><td>11% 到 47%</td></tr><tr><td>10</td><td>50%</td><td>30% 到 70%</td></tr></tbody></table></div>
+<p>也就是说，20 人里回来 5 个，真实情况可能是十个人留一个，也可能是两个人留一个。光看“25%”分不出来。</p>
+<p>材料之间也有分歧。齐超的文章把留存率当作早期产品的“北极星指标”，还给了一组行业平均数，但没有说明来源；谢瘦瘦则写到，低频工具产品“北极星数据，不是DAU，也不是留存”，他们看的是功能使用率。我们的看法：高频产品看留存，低频产品看用户有没有完成他来做的那件事。不管哪种，都别拿没有来源的平均数给自己打分。</p>
+<p>齐超的文章还有一条很实用：判断留存前，先排除非目标用户的干扰。放到学生产品上，就是先去掉你自己、测试账号和来捧场的熟人。</p>
+<h2>不如按人记：一张留存表</h2>
+<p>百分比不稳，但每个人是实实在在的。尼尔森诺曼集团的观点是，小样本适合找“为什么”，不适合算精确数字。20 个人，你完全可以一个个认识。</p>
+<div class="table-wrap"><table><thead><tr><th>用户</th><th>从哪来</th><th>开始日期</th><th>第 2、3 周回来了吗</th><th>做了核心动作吗</th><th>原因（用他的原话）</th></tr></thead><tbody><tr><td>A</td><td>学院群</td><td>11 月 3 日</td><td>是，是</td><td>是</td><td>“不用在群里翻消息了”</td></tr><tr><td>B</td><td>室友</td><td>11 月 3 日</td><td>否</td><td>否</td><td>“忘了还有这个”</td></tr></tbody></table></div>
+<p>（表里的行是编的，只为示范格式。）</p>
+<p>然后按这几步做：</p>
+<ol><li><strong>去掉自己和测试账号。</strong></li><li><strong>熟人和陌生人分开算</strong>，两行都写。</li><li><strong>定义核心动作。</strong> “打开过”太弱，“记了一笔账”“订了一间自习室”才是你的产品要做的事。</li><li><strong>每个百分比旁边写人数。</strong> 写“20 人回来 5 人（25%）”，不要只写“留存 25%”。</li><li><strong>和自己比，不和行业比。</strong> 改版后第二周留存从 3 人变成 9 人，值得记下来，同时注明样本还很小。</li><li><strong>去问没回来的人。</strong> 檀润洋的文章举过一个例子：一款产品流失的用户里，近六成只用了一次。对你来说，问清楚这些人为什么只用一次，比多算一位小数有用得多。</li></ol>
+<h2>什么时候这个数才开始有意义？</h2>
+<p>这几份材料都没有给出明确的门槛。尼尔森诺曼集团的建议是定量研究要几十人。给学生一个简单的做法：三十人以下，报人数和原因；人更多了，再加百分比和范围；按人记录的表，能留多久留多久。</p>
+<p>还有一种情况要先想清楚：你的产品本来该多久用一次？如果是每天记账、每天打卡，看第二天、第七天回没回来是合理的；如果是一学期才用一次的选课工具、只在考试周用的复习工具，按周算留存几乎一定很难看，这不代表产品没用。这时更该看的是：用户有没有把他来做的事做完，用完以后会不会推荐给同学。先把“回来”的定义和产品的使用频率对齐，再去算数字。</p>
+<h2>STARC 怎么用这件事</h2>
+<p>在 STARC 的<a href="/cn/opc.html">一人公司（OPC）项目</a>里，第 6 周的任务是“留存或收费”：衡量用户会不会回来，或者尝试收费（哪怕 1 元）。每周的 build log 里写的数字要有证据，项目的诚信条款也说得很直白：写“没人用”，好过编一个数字。上面那张按人记录的表，就是 build log 里能拿得出手的证据。第一期还没开始，所以我们没有学员数据可以分享。完整规则见<a href="/cn/transparency.html">运作方式</a>。</p>
+<h2>一句话总结</h2>
+<p>公式照常用，但 20 个人里每人就是 5 个百分点。百分比旁边写人数，去掉自己和熟人，把力气花在一个个具体的人身上：谁回来了，谁没回来，为什么。</p><h2>相关问题</h2><details class="qa"><summary>20 个用户的产品，留存率多少算好？</summary><div class="a"><p>这个规模没有可靠的参照。网上流传的“次日留存 40%”之类的平均数没有给出来源，而且来自大得多的产品。更有意义的是拿自己的前后两批用户比。</p></div></details><details class="qa"><summary>朋友和同学用了，要不要算进去？</summary><div class="a"><p>可以算，但要单独列一行。熟人回来往往是给面子，所以要把“非熟人”的留存单独报出来。</p></div></details><details class="qa"><summary>需要接数据分析工具吗？</summary><div class="a"><p>20 个人不需要。一张表格，每个用户一行，写上开始日期、之后哪几周回来过、原因，就够了。用户多到看不过来时再接工具。</p></div></details><details class="qa"><summary>低频工具类产品也要看留存吗？</summary><div class="a"><p>不一定。一位产品经理在人人都是产品经理上的复盘里写到，低频工具留存本来就低，他们把核心指标换成了功能使用率。你可以看用户有没有完成他来做的那件事。</p></div></details><div class="cta-card"><h3>想做一个属于自己的产品？</h3><p>一人公司计划：12 人，8 周，做出一个有真实用户的产品。</p><p style="margin:0"><a class="btn" href="/cn/opc.html">了解一人公司计划</a> <a class="btn ghost" href="#wechat">申请</a></p></div><p class="muted small">最后更新: 2026-12-04. 星弧团队撰写。文中引用的规则来自我们的<a href="/cn/transparency.html">运作方式页面</a>；规则变化时本文会同步更新。</p><h2>更多问题</h2><ul class="post-list"><li><div class="meta">2026-12-04<br><span class="pill">一人公司与科研</span></div><div><h3><a href="/cn/blog/failed-project-interview.html">项目失败了，保研面试和秋招面试怎么讲？</a></h3><p>项目失败了，保研面试和秋招面试怎么讲：面试官在看什么、五步讲法、要提前准备的追问。</p></div></li><li><div class="meta">2026-11-29<br><span class="pill">一人公司</span></div><div><h3><a href="/cn/blog/ai-certificate-or-build-project.html">应届生考 AI 证书有必要吗？秋招前，证书和做出来的项目哪个更有用</a></h3><p>应届生考 AI 证书有没有必要？什么时候值得考，什么时候不如用 AI 做一个真能用的小项目。</p></div></li><li><div class="meta">2026-11-27<br><span class="pill">一人公司与科研</span></div><div><h3><a href="/cn/blog/solo-product-startup-team-or-internship.html">一人公司、创业团队还是实习：大学生该选哪个？秋招前怎么排</a></h3><p>大学生该做一人公司、加入创业团队还是去实习？按下一步目标来选，再看清每条路藏着的风险。</p></div></li></ul></section></div></article>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="cols">
+      <div><a class="brand" href="/cn/"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 31 Q19 17 38 21" stroke="#5aa9ff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M25 5l1.7 4.6 4.6 1.7-4.6 1.7-1.7 4.6-1.7-4.6-4.6-1.7 4.6-1.7z" fill="#e8eeff"/></svg><span class="brand-name">STARC</span></a><p style="margin-top:14px;max-width:26em">一个小型非营利组织：帮学生做出真实的产品、做真实的科研。真实的工作，如实的记录。</p></div>
+      <div><h4>项目</h4><ul><li><a href="/cn/opc.html">一人公司计划</a></li><li><a href="/cn/research.html">科研合作</a></li><li><a href="/cn/blog/">博客</a></li></ul><h4 style="margin-top:20px">联系</h4><ul><li id="wechat"><a href="#wechat">微信：Theylookatme（扫码添加）</a></li><li>WhatsApp：+86 185 1565 2879</li><li><a href="mailto:haojingluo9104@gmail.com">haojingluo9104@gmail.com</a></li><li><a href="https://x.com/Starc_Institute">X @Starc_Institute</a></li><li><a href="/cn/blog/feed.xml">RSS 订阅</a></li></ul></div>
+      <div><h4>关于</h4><ul><li><a href="/cn/mission.html">为什么做星弧</a></li><li><a href="/cn/transparency.html">运作方式</a></li><li><a href="/cn/blogs.html">研究导读</a></li><li><a href="/cn/faq.html">常见问题</a></li></ul></div>
+    </div>
+    <div class="fine">星弧 STARC Institute · 非营利</div>
+  </div>
+</footer>
+<dialog class="wechat" id="wechat-dialog" aria-labelledby="wechat-title">
+  <form method="dialog"><button class="wechat-x" aria-label="关闭">×</button></form>
+  <div class="eyebrow">申请 · 联系我们</div>
+  <h3 id="wechat-title">添加微信报名</h3>
+  <img class="wechat-qr" src="/assets/wechat-qr.png" width="220" height="220" alt="星弧微信二维码">
+  <p style="margin:6px 0 4px">用微信「扫一扫」添加，或搜索微信号</p>
+  <p class="wechat-id">Theylookatme</p>
+  <p><button class="btn" type="button" id="wechat-copy" data-copy="Theylookatme">复制微信号</button></p>
+  <p class="small muted" style="margin:0">添加时请备注想申请的项目：一人公司计划或科研合作。</p>
+  <p class="small muted" style="margin:8px 0 0">也可以用 WhatsApp：+86 185 1565 2879</p>
+</dialog>
+<script>
+(function(){var d=document.getElementById("wechat-dialog");if(!d||!d.showModal)return;
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href="#wechat"]');if(!a)return;e.preventDefault();var m=a.closest("details");if(m)m.open=false;d.showModal();});
+d.addEventListener("click",function(e){if(e.target===d)d.close();});
+var b=document.getElementById("wechat-copy");b.addEventListener("click",function(){var t=b.getAttribute("data-copy");
+var done=function(){b.textContent="已复制";setTimeout(function(){b.textContent="复制微信号";},2000);};
+if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,function(){});});})();
+</script>
+</body>
+</html>

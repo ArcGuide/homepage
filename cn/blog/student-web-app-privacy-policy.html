@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-transform">
+<title>学生做的小网站或小程序需要隐私政策吗？｜星弧 STARC</title>
+<meta name="description" content="个人开发者、没有公司、只有几十个用户：什么时候必须有隐私政策，写什么，以及 AI 生成的代码其实已经在收集什么。">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<link rel="canonical" href="https://starc.institute/cn/blog/student-web-app-privacy-policy.html">
+<link rel="alternate" hreflang="en" href="https://starc.institute/blog/student-web-app-privacy-policy.html">
+<link rel="alternate" hreflang="zh-CN" href="https://starc.institute/cn/blog/student-web-app-privacy-policy.html">
+<link rel="alternate" hreflang="x-default" href="https://starc.institute/blog/student-web-app-privacy-policy.html">
+<link rel="alternate" type="application/rss+xml" title="STARC 博客" href="https://starc.institute/cn/blog/feed.xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="STARC Institute · 星弧">
+<meta property="og:title" content="学生做的小网站或小程序需要隐私政策吗？｜星弧 STARC">
+<meta property="og:description" content="个人开发者、没有公司、只有几十个用户：什么时候必须有隐私政策，写什么，以及 AI 生成的代码其实已经在收集什么。">
+<meta property="og:url" content="https://starc.institute/cn/blog/student-web-app-privacy-policy.html">
+<meta property="og:image" content="https://starc.institute/images/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@Starc_Institute">
+<meta name="theme-color" content="#0a1230">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png">
+<link rel="manifest" href="/favicon/site.webmanifest">
+<link rel="stylesheet" href="/assets/site.css?v=726f34aa">
+<meta property="article:published_time" content="2026-12-11">
+<meta property="article:modified_time" content="2026-12-11">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "学生做的小网站或小程序需要隐私政策吗？", "description": "个人开发者、没有公司、只有几十个用户：什么时候必须有隐私政策，写什么，以及 AI 生成的代码其实已经在收集什么。", "datePublished": "2026-12-11", "dateModified": "2026-12-11", "inLanguage": "zh-CN", "mainEntityOfPage": "https://starc.institute/cn/blog/student-web-app-privacy-policy.html", "image": "https://starc.institute/images/og.png", "author": {"@type": "Organization", "name": "STARC Institute", "url": "https://starc.institute/", "sameAs": ["https://x.com/Starc_Institute"]}, "publisher": {"@type": "Organization", "name": "STARC Institute", "url": "https://starc.institute/", "logo": {"@type": "ImageObject", "url": "https://starc.institute/images/logo.png"}}, "keywords": "小程序 隐私政策 个人开发者, 学生 小网站 隐私政策, 小程序 用户隐私保护指引 怎么填, 个人开发者 需要隐私政策吗, 小程序 隐私接口 禁用"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "星弧", "item": "https://starc.institute/cn/"}, {"@type": "ListItem", "position": 2, "name": "博客", "item": "https://starc.institute/cn/blog/"}, {"@type": "ListItem", "position": 3, "name": "学生做的小网站或小程序需要隐私政策吗？", "item": "https://starc.institute/cn/blog/student-web-app-privacy-policy.html"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "我的小程序完全不收集信息，还需要配吗？", "acceptedAnswer": {"@type": "Answer", "text": "微信的要求写的是\"涉及处理用户个人信息的开发者\"均需补充指引。如果确实一点个人信息都不处理，这条按字面不覆盖你；但只要调用了需要声明的隐私接口，就必须先声明，否则接口直接禁用。"}}, {"@type": "Question", "name": "能直接用生成器或者抄一份模板吗？", "acceptedAnswer": {"@type": "Answer", "text": "模板能给你格式，但它不知道你的代码调用了哪些第三方。先把\"哪些数据离开了你的电脑、去了哪里\"列清楚，再套格式。写了你其实没做的收集行为，本身也是问题。"}}, {"@type": "Question", "name": "课程作业、毕业设计也算吗？", "acceptedAnswer": {"@type": "Answer", "text": "只要有公开网址、有真实用户在用，就按真实产品对待。法律看的是你有没有处理个人信息，不看这是不是作业。"}}, {"@type": "Question", "name": "不满 14 周岁的用户用了怎么办？", "acceptedAnswer": {"@type": "Answer", "text": "规则会明显变重。《个人信息保护法》要求取得父母或其他监护人的同意，并且要制定专门的个人信息处理规则。如果你没准备做这两件事，就不要做面向这个年龄段的产品。"}}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/cn/"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 31 Q19 17 38 21" stroke="#5aa9ff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M25 5l1.7 4.6 4.6 1.7-4.6 1.7-1.7 4.6-1.7-4.6-4.6-1.7 4.6-1.7z" fill="#e8eeff"/></svg><span class="brand-name">STARC</span><span class="brand-sub">星弧</span></a>
+    <nav class="nav" aria-label="Main"><a href="/cn/opc.html">一人公司计划</a><a href="/cn/research.html">科研合作</a><a href="/cn/blog/" aria-current="page">博客</a><a href="/cn/transparency.html">运作方式</a><a href="/cn/blogs.html">研究导读</a><a href="/cn/faq.html">常见问题</a><a class="lang" href="/blog/student-web-app-privacy-policy.html" hreflang="en">EN</a><a class="btn" href="#wechat">申请</a></nav>
+    <details class="menu"><summary>菜单</summary><div class="menu-panel"><a href="/cn/opc.html">一人公司计划</a><a href="/cn/research.html">科研合作</a><a href="/cn/blog/" aria-current="page">博客</a><a href="/cn/transparency.html">运作方式</a><a href="/cn/blogs.html">研究导读</a><a href="/cn/faq.html">常见问题</a><a href="/blog/student-web-app-privacy-policy.html">EN</a><a href="#wechat">申请</a></div></details>
+  </div>
+</header>
+<main id="main"><section class="hero small"><svg class="arcs" viewBox="0 0 1600 600" preserveAspectRatio="none" aria-hidden="true"><path d="M-80 590 Q760 650 1680 250" stroke="#5aa9ff" stroke-width="2" fill="none" opacity=".85"/><path d="M-80 540 Q820 600 1680 170" stroke="#5aa9ff" stroke-width="1" fill="none" opacity=".35"/><path d="M-80 470 Q900 520 1680 60" stroke="#8fbcff" stroke-width="1" fill="none" opacity=".18"/><path d="M-80 640 Q700 680 1680 350" stroke="#2f7bff" stroke-width="6" fill="none" opacity=".12"/></svg><div class="wrap"><div class="crumbs"><a href="/cn/blog/">博客</a> / 一人公司</div><h1>学生做的小网站或小程序需要隐私政策吗？</h1><p class="lead">个人开发者、没有公司、只有几十个用户：什么时候必须有隐私政策，写什么，以及 AI 生成的代码其实已经在收集什么。</p><p class="byline">星弧 STARC · <time datetime="2026-12-11">2026-12-11</time></p></div></section><article class="article post"><div class="wrap"><section><div class="answer"><div class="eyebrow">简短回答</div><p>只要你的小程序或网站处理了用户个人信息（手机号、位置、头像昵称、用户上传的内容，甚至一个带身份的登录记录），就应该有一份独立的隐私政策。《个人信息保护法》按"是否处理个人信息"适用，不按主体大小，个人开发者没有豁免。平台规则比法律来得更早：微信明确要求涉及处理用户个人信息的开发者补充《小程序用户隐私保护指引》，没声明的隐私接口会直接被禁用。</p></div><h2>学生做的小网站或小程序需要隐私政策吗？</h2>
+<p>你用 AI 做了个小工具，上线了，有登录按钮，几十个人用过。你开始犹豫：隐私政策是不是只有公司才需要？个人开发者、学生作品，是不是可以先不管？</p>
+<p>这个问题的中文搜索结果里，专门写给个人开发者和学生的几乎没有，多数是律所文章和生成器页面。所以我们直接看了原始文件：《<a href="http://www.npc.gov.cn/npc/c2/c30834/202108/t20210820_313088.html">个人信息保护法</a>》全文、微信官方的《<a href="https://developers.weixin.qq.com/miniprogram/dev/framework/user-privacy/">用户隐私保护指引填写说明</a>》和《<a href="https://developers.weixin.qq.com/miniprogram/dev/framework/user-privacy/PrivacyAuthorize.html">小程序隐私协议开发指南</a>》、四部门的《<a href="http://www.cac.gov.cn/2019-12/27/c_1578986455686625.htm">App违法违规收集使用个人信息行为认定方法</a>》和《<a href="http://www.cac.gov.cn/2021-03/22/c_1617990997054277.htm">常见类型移动互联网应用程序必要个人信息范围规定</a>》，以及中伦律师事务所刘新宇、吴豪雳 2020 年的《<a href="https://www.zhonglun.com/research/articles/8026.html">小程序个人信息合规要点及操作指引</a>》。</p>
+<p>先说实话：这些文件都不区分个人开发者和公司。它们看的是你有没有处理个人信息，不看你有多小。下面涉及"学生该怎么做"的部分，是我们的建议，不是文件原文。</p>
+<h2>两套规则：法律和平台，平台来得更早</h2>
+<p><strong>法律层面。</strong>《个人信息保护法》第十七条要求，处理个人信息前要以显著方式、清晰易懂的语言，真实、准确、完整地告知几件事：处理者的名称和联系方式；处理的目的、方式、个人信息种类和保存期限；个人行使权利的方式和程序。同条还写明，如果你是用一份"个人信息处理规则"来告知的，那这份规则就要公开，并且方便查阅和保存——那就是你的隐私政策。第十六条还有一条很多人会踩的：不能因为用户不同意处理个人信息就拒绝提供服务，除非处理这些信息是提供服务所必需的。</p>
+<p>有人会想起第七十二条：自然人因个人或者家庭事务处理个人信息的，不适用本法。我们的理解（不是法条原文）：一个面向公众开放、有陌生人注册使用的产品，很难算"个人或者家庭事务"，别把它当护身符。</p>
+<p><strong>平台层面。</strong> 微信的措辞更直接：涉及处理用户个人信息的开发者，"均需补充相应用户隐私保护指引"。更关键的是开发指南里那句：没在指引中声明的信息，"对应接口或组件将直接禁用"。实际会发生的事是报错 <code>errno 112</code>，提示该隐私接口未在协议中声明；如果提审时勾了"未采集隐私"或者没声明协议，接口调用权限会被平台回收。也就是说，你大概不会先被罚款，你会先发现 <code>wx.getUserProfile</code> 不工作了。</p>
+<p>小程序不是法律的灰色地带。《常见类型移动互联网应用程序必要个人信息范围规定》第二条把"基于应用软件开放平台接口开发、用户无需安装即可使用的小程序"明确写进了适用范围，2021 年 5 月 1 日施行。</p>
+<h2>哪些做法一定会被判为"没公开规则"</h2>
+<p>《App违法违规收集使用个人信息行为认定方法》里这四条是最可执行的清单，因为它直接写明了什么算违规：</p>
+<ol><li>根本没有隐私政策，或者政策里没写收集使用个人信息的规则。</li><li>首次运行时没有通过弹窗等明显方式提示用户阅读。</li><li>政策难以访问——文件里的例子是进入主界面后"需多于4次点击等操作才能访问到"。</li><li>政策难以阅读：文字过小过密、颜色过淡，或者没有简体中文版。</li></ol>
+<p>同一份文件还有一条很多 AI 生成的项目会中：收集使用个人信息时，没有逐一列出 App（包括委托的第三方或嵌入的第三方代码、插件）的目的、方式和范围。第三方代码也是你的责任。</p>
+<h2>AI 写的代码里，你其实不知道自己收了什么</h2>
+<p>这件事没有任何模板能替你做。用 AI 搭起来的项目，往往自带了一堆东西：鉴权服务里存着手机号或 openid，错误监控把用户填的内容一起传了出去，统计脚本在记访问，托管平台在记 IP，还有一个 API key 把用户输入发给了模型厂商。每一个都是"接收你用户数据的第三方"。</p>
+<p>花十五分钟，对你自己的项目做一遍：</p>
+<ol><li>打开环境变量文件，把每个 key 列出来。一个 key 就是一家收你数据的公司。</li><li>翻依赖清单，找名字里带 analytics、telemetry、tracking、sentry、replay 的。</li><li>打开浏览器或开发者工具的网络面板用一遍自己的产品。每一个不是你的域名，都是一个第三方。</li><li>看错误上报抓了什么。如果它记请求体或表单内容，那它在收集用户内容。</li><li>看数据库里有没有你加过又忘了的字段：IP、UA、带身份的时间戳。</li><li>把能删的删掉。不收集的数据，不需要写进政策。</li></ol>
+<p>第 6 步是学生最容易跳过的一步。最省事的合规，是做一个更小的产品。</p>
+<h2>一份能今天做完的清单</h2>
+<div class="table-wrap"><table><thead><tr><th>要做的事</th><th>为什么</th></tr></thead><tbody><tr><td>写一份独立的、针对自己业务的政策</td><td>中伦那篇文章把"无独立的隐私政策"列为小程序最突出的问题之一，并提到 2020 年只有 38.5% 的小程序有独立政策（数据是 2020 年的）</td></tr><tr><td>不要照搬 App 版本的政策</td><td>功能不同，收集的信息也不同</td></tr><tr><td>注册或授权登录前主动弹窗</td><td>认定方法把"首次运行时未弹窗提示用户阅读"列为违规情形</td></tr><tr><td>不要默认勾选、不要"登录即代表同意"</td><td>第十四条要求同意是在充分知情前提下自愿、明确作出</td></tr><tr><td>逐一列出每个第三方和它收到什么</td><td>包括嵌入的第三方代码和插件</td></tr><tr><td>留一个你真的会看的投诉或联系方式</td><td>法条要求告知处理者的联系方式</td></tr><tr><td>提供注销账号和删除数据的入口</td><td>这是用户行使权利的方式</td></tr><tr><td>目的、方式、信息种类变了，重新告知并重新取得同意</td><td>第十四条第二款</td></tr><tr><td>不满 14 周岁：监护人同意 + 专门的处理规则</td><td>第三十一条</td></tr></tbody></table></div>
+<h2>星弧怎么处理这件事</h2>
+<p>星弧<a href="/cn/opc.html">一人公司计划</a>的第 2 周就要求 v0 上线、有一个公开网址。这意味着隐私政策是第 2 周的问题，而不是 Demo Day 前一天才发现的问题。每周的 build log 要写清楚这周上线了什么、怎么用的 AI，产品依赖哪些第三方服务自然也在这份记录里。我们不提供法律意见，这篇文章也不是法律意见；但一个在线的产品应该对自己收了什么话说清楚。我们不做的事写在<a href="/cn/transparency.html">运作方式</a>页面上。</p>
+<h2>一句话总结</h2>
+<p>只要有陌生人能访问你的产品，并且有关于他们的数据离开了你的电脑，就写一份政策。先把数据清单列出来，再写文档。小程序的话，平台会比监管更早卡住你：没声明的接口直接不能用。</p><h2>相关问题</h2><details class="qa"><summary>我的小程序完全不收集信息，还需要配吗？</summary><div class="a"><p>微信的要求写的是"涉及处理用户个人信息的开发者"均需补充指引。如果确实一点个人信息都不处理，这条按字面不覆盖你；但只要调用了需要声明的隐私接口，就必须先声明，否则接口直接禁用。</p></div></details><details class="qa"><summary>能直接用生成器或者抄一份模板吗？</summary><div class="a"><p>模板能给你格式，但它不知道你的代码调用了哪些第三方。先把"哪些数据离开了你的电脑、去了哪里"列清楚，再套格式。写了你其实没做的收集行为，本身也是问题。</p></div></details><details class="qa"><summary>课程作业、毕业设计也算吗？</summary><div class="a"><p>只要有公开网址、有真实用户在用，就按真实产品对待。法律看的是你有没有处理个人信息，不看这是不是作业。</p></div></details><details class="qa"><summary>不满 14 周岁的用户用了怎么办？</summary><div class="a"><p>规则会明显变重。《个人信息保护法》要求取得父母或其他监护人的同意，并且要制定专门的个人信息处理规则。如果你没准备做这两件事，就不要做面向这个年龄段的产品。</p></div></details><div class="cta-card"><h3>想做一个属于自己的产品？</h3><p>一人公司计划：12 人，8 周，做出一个有真实用户的产品。</p><p style="margin:0"><a class="btn" href="/cn/opc.html">了解一人公司计划</a> <a class="btn ghost" href="#wechat">申请</a></p></div><p class="muted small">最后更新: 2026-12-11. 星弧团队撰写。文中引用的规则来自我们的<a href="/cn/transparency.html">运作方式页面</a>；规则变化时本文会同步更新。</p><h2>更多问题</h2><ul class="post-list"><li><div class="meta">2026-12-04<br><span class="pill">一人公司</span></div><div><h3><a href="/cn/blog/measure-retention-20-users.html">只有 20 个用户，留存率怎么算才有意义？</a></h3><p>只有 20 个用户时留存率怎么算：公式、为什么百分比不稳、该按人记录什么。</p></div></li><li><div class="meta">2026-12-04<br><span class="pill">一人公司与科研</span></div><div><h3><a href="/cn/blog/failed-project-interview.html">项目失败了，保研面试和秋招面试怎么讲？</a></h3><p>项目失败了，保研面试和秋招面试怎么讲：面试官在看什么、五步讲法、要提前准备的追问。</p></div></li><li><div class="meta">2026-11-29<br><span class="pill">一人公司</span></div><div><h3><a href="/cn/blog/ai-certificate-or-build-project.html">应届生考 AI 证书有必要吗？秋招前，证书和做出来的项目哪个更有用</a></h3><p>应届生考 AI 证书有没有必要？什么时候值得考，什么时候不如用 AI 做一个真能用的小项目。</p></div></li></ul></section></div></article>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="cols">
+      <div><a class="brand" href="/cn/"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 31 Q19 17 38 21" stroke="#5aa9ff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M25 5l1.7 4.6 4.6 1.7-4.6 1.7-1.7 4.6-1.7-4.6-4.6-1.7 4.6-1.7z" fill="#e8eeff"/></svg><span class="brand-name">STARC</span></a><p style="margin-top:14px;max-width:26em">一个小型非营利组织：帮学生做出真实的产品、做真实的科研。真实的工作，如实的记录。</p></div>
+      <div><h4>项目</h4><ul><li><a href="/cn/opc.html">一人公司计划</a></li><li><a href="/cn/research.html">科研合作</a></li><li><a href="/cn/blog/">博客</a></li></ul><h4 style="margin-top:20px">联系</h4><ul><li id="wechat"><a href="#wechat">微信：Theylookatme（扫码添加）</a></li><li>WhatsApp：+86 185 1565 2879</li><li><a href="mailto:haojingluo9104@gmail.com">haojingluo9104@gmail.com</a></li><li><a href="https://x.com/Starc_Institute">X @Starc_Institute</a></li><li><a href="/cn/blog/feed.xml">RSS 订阅</a></li></ul></div>
+      <div><h4>关于</h4><ul><li><a href="/cn/mission.html">为什么做星弧</a></li><li><a href="/cn/transparency.html">运作方式</a></li><li><a href="/cn/blogs.html">研究导读</a></li><li><a href="/cn/faq.html">常见问题</a></li></ul></div>
+    </div>
+    <div class="fine">星弧 STARC Institute · 非营利</div>
+  </div>
+</footer>
+<dialog class="wechat" id="wechat-dialog" aria-labelledby="wechat-title">
+  <form method="dialog"><button class="wechat-x" aria-label="关闭">×</button></form>
+  <div class="eyebrow">申请 · 联系我们</div>
+  <h3 id="wechat-title">添加微信报名</h3>
+  <img class="wechat-qr" src="/assets/wechat-qr.png" width="220" height="220" alt="星弧微信二维码">
+  <p style="margin:6px 0 4px">用微信「扫一扫」添加，或搜索微信号</p>
+  <p class="wechat-id">Theylookatme</p>
+  <p><button class="btn" type="button" id="wechat-copy" data-copy="Theylookatme">复制微信号</button></p>
+  <p class="small muted" style="margin:0">添加时请备注想申请的项目：一人公司计划或科研合作。</p>
+  <p class="small muted" style="margin:8px 0 0">也可以用 WhatsApp：+86 185 1565 2879</p>
+</dialog>
+<script>
+(function(){var d=document.getElementById("wechat-dialog");if(!d||!d.showModal)return;
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href="#wechat"]');if(!a)return;e.preventDefault();var m=a.closest("details");if(m)m.open=false;d.showModal();});
+d.addEventListener("click",function(e){if(e.target===d)d.close();});
+var b=document.getElementById("wechat-copy");b.addEventListener("click",function(){var t=b.getAttribute("data-copy");
+var done=function(){b.textContent="已复制";setTimeout(function(){b.textContent="复制微信号";},2000);};
+if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,function(){});});})();
+</script>
+</body>
+</html>

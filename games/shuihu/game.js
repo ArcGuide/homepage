@@ -419,8 +419,8 @@ function showReward(){const boss=B.kind==='boss',elite=B.kind==='elite',g=boss?6
   if(elite){const c=upgradeRandom();if(c)extra+=`${def(c).name}在恶战中得到了操练。`;}
   if(boss){if(R.slot>=5){B=null;showWin();return;}if(R.will){const be=B.enemies.find(e=>e.d.boss),k=be&&be.killer&&be.killer.src;let src=k&&R.deck.includes(k)&&k.id<=108?k:null;if(!src){const l=R.deck.filter(c=>c.id<=108);src=l.length?pick(l):null;}if(src){src.up=1;src.cut=(src.cut||0)+1;extra+=`${def(src).name}亲手拿下了敌酋，应了晁天王的遗言：得到操练，从此少花 1 点义气。<br>`;}R.will=0;}const h=Math.round(R.maxhp*.3);R.hp=Math.min(R.maxhp,R.hp+h);extra+=`大胜之后杀牛宰马，山寨回复 ${h} 点生命。`;if(ACTS[R.act].outro)extra=`<span class="outro">${ACTS[R.act].outro}</span><br>`+extra;}
   for(const e of B.enemies)if(JOIN[e.id]&&!e.freed&&!owned().has(JOIN[e.id])){R.deck.push({id:JOIN[e.id]});extra+=`<br><b>${CARDS[JOIN[e.id]].name}</b>被打服了，归顺上山。`;}
-  const offers=heroOffers(7);B=null;REW={left:Math.min(2,offers.length)};
-  app.innerHTML=topBar()+`<div class="panel wide"><h2>得胜</h2><p>缴获 ${g} 文钱。${extra}${offers.length?`<br>有好汉闻名来投，七位里请两位上山（还能请 <b id="rewLeft">${REW.left}</b> 位）：`:'<br>名册上的好汉都已到齐。'}</p><div class="row seven">${offers.map(h=>cardHTML({id:h.id},{cls:'offer'})).join('')}</div><button class="btn" data-act="skip">${offers.length?'不请了，继续赶路':'继续赶路'}</button></div>`;}
+  const offers=heroOffers(5);B=null;REW={left:Math.min(1,offers.length)};
+  app.innerHTML=topBar()+`<div class="panel wide"><h2>得胜</h2><p>缴获 ${g} 文钱。${extra}${offers.length?`<br>有好汉闻名来投，五位里请一位上山：`:'<br>名册上的好汉都已到齐。'}</p><div class="row">${offers.map(h=>cardHTML({id:h.id},{cls:'offer'})).join('')}</div><button class="btn" data-act="skip">${offers.length?'不请了，继续赶路':'继续赶路'}</button></div>`;}
 function showLose(){sfx('lose');clearSave();const n=R.deck.filter(c=>def(c).fac!=='lou'&&def(c).fac!=='fei').length;B=null;
   app.innerHTML=`<div class="panel"><h2>山寨失守</h2><p>${ACTS[R.act].name}，梁山泊的杏黄旗倒了。<br>这一趟聚起了 ${n} 位好汉，打了 ${R.fights} 仗。</p><button class="btn big" data-act="title">重整旗鼓</button></div>`;}
 function showWin(){sfx('win');clearSave();setBg('cover');const n=R.deck.filter(c=>def(c).fac!=='lou'&&def(c).fac!=='fei').length;
@@ -436,7 +436,7 @@ function doRest(k){if(k==='heal'){R.hp=Math.min(R.maxhp,R.hp+Math.round(R.maxhp*
   else if(k==='up')showDeck('操练哪一位？',c=>!c.up&&!def(c).unplayable,i=>{R.deck[i].up=1;sfx('win');nextStep();});
   else showDeck('请哪一位下山？',null,i=>{R.deck.splice(i,1);sfx('ui');nextStep();});}
 let SHOP=null,REW={left:0};
-function showShop(fresh){if(fresh!==false||!SHOP)SHOP={heroes:heroOffers(5).map(h=>({id:h.id,price:50+rnd(21)})),up:1,rm:1,bun:1};
+function showShop(fresh){if(fresh!==false||!SHOP)SHOP={heroes:heroOffers(3).map(h=>({id:h.id,price:50+rnd(21)})),up:1,rm:1,bun:1};
   const it=(k,ic,nm,ds,price)=>`<div class="col ${SHOP[k]?'':'sold'}"><div class="node shop" data-shop="${k}" style="width:170px;padding:14px 10px"><div class="ic">${ic}</div><b>${nm}</b><span>${ds}</span></div><div class="price">${price} 文</div></div>`;
   app.innerHTML=topBar()+`<div class="panel"><h2>朱贵酒店</h2><p>「客官打哪儿来？小店有酒有肉，也有消息。」</p><div class="row">${SHOP.heroes.map((h,i)=>`<div class="col ${h.sold?'sold':''}">${cardHTML({id:h.id},{cls:'buy',i})}<div class="price">${h.price} 文</div></div>`).join('')}
   ${it('up','练','操练','强化一张牌',60)}${it('rm','散','下山','去掉任意一张牌',50)}${it('bun','包','肉包子','回复 15 点生命',25)}</div><button class="btn" data-act="leave">结账赶路</button></div>`;}

@@ -90,7 +90,7 @@ function galleryHTML(){if(localInfo){const c=localInfo.cnt;return `<div class="g
 // ---- 标题 ----
 function showTitle(){B=null;setBg('cover');const s=load();
   app.innerHTML=`<div class="title"><h1>梁山聚义</h1><div class="sub">一百单八将 · 替天行道</div><button class="btn big" data-act="new">上梁山</button>${s&&s.deck?'<button class="btn big" data-act="cont">接着打</button>':''}<button class="btn" data-act="roster">一百单八将图鉴</button>${galleryHTML()}
-  <div class="rules">每回合有 9 点义气，抽 3 张牌（开局 5 张）。<b>没打出的牌留在手里</b>，最多 10 张；打出或被弃掉的牌进弃牌堆。牌堆抽空后会抽到<b>女娲</b>：打出它，失去 10×回数 的生命，把弃牌洗回牌堆。<br>标着「驻场」的好汉打出后留在场上持续生效。打赢一场，七位好汉里请两位上山。<b>结义</b>：同一回合里先打出过结义兄弟，这张牌少花 2 点义气。<br><b>铁甲</b>：每次受击少掉这么多点，整场都在。<b>金缕衣</b>：免掉一次伤害，减一层。<b>烈火</b>：打中后，两边的敌人各受一半伤害。<b>净水</b>：出手前清掉所有敌人的护甲和蓄力。<b>紫光</b>：每打一下加一层，多打「层数×层数」点，回合结束清零。<b>牺牲</b>：扣自己的生命。<br>山寨生命归零则前功尽弃，从头再来。</div></div></div>`;}
+  <div class="rules">每回合有 9 点义气，抽 3 张牌（开局 5 张）。<b>没打出的牌留在手里</b>，最多 10 张；打出或被弃掉的牌进弃牌堆。牌堆抽空后会抽到<b>女娲</b>：打出它，失去 10×回数 的生命，把弃牌洗回牌堆。<br>标着「驻场」的好汉打出后留在场上持续生效。打赢一场，七位好汉里请两位上山。<b>结义</b>：同一回合里先打出过结义兄弟，这张牌少花 2 点义气。<br><b>铁甲</b>：每次受击少掉这么多点，整场都在。<b>金缕衣</b>：铁甲和护甲都没挡住时，免掉这一次伤害，减一层。<b>烈火</b>：打中后，两边的敌人各受一半伤害。<b>净水</b>：出手前清掉所有敌人的护甲和蓄力。<b>紫光</b>：每打一下加一层，多打「层数×层数」点，回合结束清零。<b>牺牲</b>：扣自己的生命。<br>山寨生命归零则前功尽弃，从头再来。</div></div></div>`;}
 
 // ---- 路线 ----
 function showMap(){B=null;const a=ACTS[R.act];setBg(a.bg);R.intro=R.intro||{};save();
@@ -143,7 +143,7 @@ function postBefore(c,tg){const k=postOf(c);if(!k)return;const first=!B.postSeen
 function postAfter(c){const k=postOf(c);if(!k)return;B.postSeen[k]=1;B.postIds.add(c.id);if(k==='wh'){B.tig++;fxAt('me','五虎将：之后 +'+B.tig*50+'%','g','spark');}else if(k==='bt')B.btn++;else if(k==='sj')B.sjn++;else if(k==='zj'){B.cmd=1;fxAt('me','号令：下一张少花 2','g','spark');}}
 const alive=()=>B.enemies.filter(e=>!e.dead);
 // ---- 敌人特性 ----
-const TR=e=>e.d.tr||{},lowOn=(e,k)=>{let v=0;for(const l of TR(e).low||[])if(l.k===k&&e.hp<l.hp)v=Math.max(v,l.n||1);return v;};
+const TR=e=>e.tr||e.d.tr||{},lowOn=(e,k)=>{let v=0;for(const l of TR(e).low||[])if(l.k===k&&e.hp<l.hp)v=Math.max(v,l.n||1);return v;};
 const actsOf=e=>Math.max(TR(e).acts||1,lowOn(e,'acts'));
 const cardLimit=()=>{let m=0;for(const e of alive()){const v=Math.max(TR(e).limit||0,lowOn(e,'limit'));if(v&&(!m||v<m))m=v;}return m;};
 const costUp=()=>alive().reduce((a,e)=>a+lowOn(e,'cost'),0);
@@ -166,7 +166,7 @@ function attrs(f,c){const o={fire:f.fire?1:0,water:f.water?1:0,purple:f.purple||
 function tossCards(n,ctx,dd){for(let k=0;k<n;k++){const l=B.hand.filter(h=>!h.wine&&!h.nuwa&&h!==ctx.card&&!fxOf(h).some(g=>g.t==='nodisc'));if(!l.length)break;const d=pick(l);B.hand.splice(B.hand.indexOf(d),1);d.eph=0;d.zero=0;if(!d.temp){B.disc.push(d);B.tossed.push(d);}fxAt('me','弃 '+def(d).name,'r');for(const g of fxOf(d))if(g.on==='disc'&&alive().length)execFx(g,{card:d,auto:true,x:0});if(dd&&alive().length)execFx({t:'dmg',n:dd,random:1},{card:ctx.card,auto:true,x:0});}}
 const BASE_ENERGY=9,BOND_CUT=2;
 function startBattle(kind){if(FX)FX.reset();const a=ACTS[R.act],grp=crowd(kind==='boss'?a.boss:pick(kind==='elite'?a.elite:a.normal));R.fights++;
-  B={kind,enemies:grp.map(id=>{const d=ENEMIES[id],hp=d.hp[0]+rnd(d.hp[1]-d.hp[0]+1);return{id,d,name:d.name,hp,maxhp:hp,block:0,str:0,vuln:0,weak:0,poison:0,iron:(d.tr||{}).iron||0,silk:(d.tr||{}).silk||0,purple:0,immune:0,mark:0,pacify:0,took:0,lowDone:{},mi:d.boss?0:rnd(d.moves.length),dead:false,stun:0,cap:d.boss?24:d.elite?16:10,turncoat:0};}),
+  B={kind,enemies:grp.map(id=>{const d=ENEMIES[id],hp=d.hp[0]+rnd(d.hp[1]-d.hp[0]+1),alt=d.alts?pick(d.alts):null;return{id,d,tr:alt?Object.assign({},d.tr,alt.tr):d.tr,tips:alt?d.tips.concat(alt.tips):d.tips,name:d.name,hp,maxhp:hp,block:0,str:0,vuln:0,weak:0,poison:0,iron:((alt&&alt.tr.iron)||(d.tr||{}).iron)||0,silk:((alt&&alt.tr.silk)||(d.tr||{}).silk)||0,purple:0,immune:0,mark:0,pacify:0,took:0,lowDone:{},mi:d.boss?0:rnd(d.moves.length),dead:false,stun:0,cap:d.boss?24:d.elite?16:10,turncoat:0};}),
     draw:shuffle(R.deck.map(c=>({id:c.id,up:c.up,cut:c.cut,src:c}))),hand:[],disc:[],field:[],traps:[],tstr:0,drunk:0,ward:0,wardUsed:0,bank:0,firstCut:0,hitsLast:0,hitsNow:0,cur:null,last:null,opt:null,energy:0,block:0,str:0,vuln:0,weak:0,iron:0,silk:0,purple:0,sac:0,tossed:[],turnDmg:0,hold:0,trapCut:0,freeMa:0,bp:{},cards:0,played:new Set(),count:0,nextEnergy:0,nextDraw:0,turn:0,sel:null,busy:false,fx:[],over:false};
   startTurn();}
 // 手牌留在手里，最多 10 张（满了就不抽）。牌堆抽空时，抽到的是「女娲」：打出它才会把弃牌洗回牌堆
@@ -194,8 +194,8 @@ function hitRaw(e,d,pierce,o){o=o||{};if(e.dead)return 0;const ei=B.enemies.inde
   const sh=shielded(e,o.ally?'ally':'atk');if(sh)return no(sh);if(!o.ally&&!o.splash&&TR(e).dodge&&rnd(100)<TR(e).dodge)return no('闪开');if(lowOn(e,'once')&&e.took)return no('不受');
   if(o.breakIron&&e.iron>0){const k=Math.min(e.iron,d);e.iron-=k;fxAt(ei,'铁甲 -'+k,'g','debuff');}
   if(e.iron>0){d-=e.iron;if(d<=0)return no('铁甲');}if(d<=0)return no('挡住');
-  if(e.silk>0){e.silk--;elemFx(e,'silk');return no('金缕衣');}
   let dealt=d;if(!pierce){const ab=Math.min(e.block,d);e.block-=ab;dealt=d-ab;}
+  if(dealt>0&&e.silk>0){e.silk--;elemFx(e,'silk');return no('金缕衣');}
   fxAt(ei,dealt?'-'+dealt:'挡住',dealt?'':'g',dealt?'slash':'guard');if(!dealt)return 0;e.took=1;
   if(!o.ally){B.turnDmg+=dealt;if(e.mark){const h=Math.min(dealt,R.maxhp-R.hp);R.hp+=h;if(h)fxAt('me','+'+h,'g','spark');}}lose(e,dealt);
   if(o.fire){const half=Math.floor(dealt/2);if(half>0)for(const dir of[-1,1])for(let j=ei+dir;j>=0&&j<B.enemies.length;j+=dir){const x=B.enemies[j];if(!x.dead){hitRaw(x,half,false,{splash:1});break;}}}
@@ -320,7 +320,7 @@ async function play(i,target,opt,free){const c=B.hand[i];if(!c)return;const cd=d
   const x=B.energy;B.energy-=cost;B.hand.splice(B.hand.indexOf(c),1);c.hcut=0;c.zero=0;if(counts)B.cards++;if(!free&&cd.fac==='ma'&&B.freeMa)B.freeMa=0;B.sel=null;B.opt=null;B.cur=c;B.cmd=0;const ctx={card:c,target:tg,x:cd.cost==='X'?x:0};postBefore(c,tg);
   for(const f of fxs){if(f.t==='discover'){render();await discover(f.pool);if(!B)return;}else if(f.t==='tutor'){render();await tutor(f.pool,c);if(!B)return;}else execFx(f,ctx);}
   if(fxs.some(f=>f.t==='dmg'))B.jab={id:c.id};B.played.add(c.id);B.count++;postAfter(c);if(counts)B.last=c;c.kept=0;
-  if(!counts){}else if(fxs.some(f=>f.t==='rehand')){c.re=(c.re||0)+1;B.hand.push(c);}
+  if(!counts){}else if(fxs.some(f=>f.t==='rehand')){c.re=(c.re||0)+1;c.eph=1;B.hand.push(c);}
   else if(ctx.back&&alive().length){c.eph=1;c.zero=1;B.hand.push(c);fxAt('me',cd.name+'杀红了眼：0 费回手','g','spark');}
   else if(trigs.length)B.field.push({c,fx:trigs,pop:1,trg:'驻场'});
   else if(traps.length){if(B.traps.length>=3){const o=B.traps.shift();if(!o.c.temp)B.disc.push(o.c);}B.traps.push({c,fx:traps,kind:traps[0].trap,pop:1,trg:'埋伏'});}
@@ -341,8 +341,8 @@ function enemyAct(e,ei){
   const strike=(n,times,raw)=>{if(e.turncoat){const oth=alive().filter(x=>x!==e);for(let k=0;k<(times||1)&&!e.dead;k++){let d=raw?n:Math.max(0,n+e.str);if(!raw&&e.weak>0)d=Math.floor(d*.75);const live=oth.filter(x=>!x.dead);if(!live.length||e.d.boss)d=Math.floor(d/2);hitRaw(live.length?pick(live):e,d,false,{ally:1});}sfx('hit');return;}
     for(let k=0;k<(times||1);k++){if(TR(e).water&&(B.block||B.str>0||B.drunk)){B.block=0;if(B.str>0)B.str=0;B.tstr=0;B.drunk=0;fxAt('me','净水：护甲士气清空','r');elemFx('me','water');}
       let d=raw?n:enemyDmg(e,n);if(TR(e).purple){B.purple+=TR(e).purple;d+=B.purple*B.purple;elemFx('me','purple');}if(B.guard){d=Math.ceil(d/2);B.guard=0;fxAt('me','护卫挡下一半','g','shield');}B.hitsNow++;
-      if(B.iron>0){d-=B.iron;if(d<=0){fxAt('me','铁甲挡住','g','shield');continue;}}if(d>0&&B.silk>0){B.silk--;fxAt('me','金缕衣挡住','g','shield');elemFx('me','silk');continue;}
-      const ab=TR(e).pierce?0:Math.min(B.block,d),lost=d-ab;B.block-=ab;R.hp-=lost;fxAt('me',lost?'-'+lost:'挡住',lost?'r':'g',lost?'hurt':'shield');
+      if(B.iron>0){d-=B.iron;if(d<=0){fxAt('me','铁甲挡住','g','shield');continue;}}const ab=TR(e).pierce?0:Math.min(B.block,d),lost=d-ab;B.block-=ab;if(lost>0&&B.silk>0){B.silk--;fxAt('me','金缕衣挡住','g','shield');elemFx('me','silk');continue;}
+      R.hp-=lost;fxAt('me',lost?'-'+lost:'挡住',lost?'r':'g',lost?'hurt':'shield');
       if(lost&&TR(e).leech&&!e.dead){const h=Math.min(lost,e.maxhp-e.hp);e.hp+=h;if(h)fxAt(ei,'+'+h,'r','buff');}
       if(R.hp<=0&&B.ward){R.hp=1;B.ward=0;B.wardUsed=1;B.block+=20;fxAt('me','丹书铁券！','g','shield');}}sfx(R.hp>0?'hurt':'lose');fire('hit',{target:e});};
   e.act='pulse';const rg=TR(e).rage;
@@ -368,11 +368,11 @@ async function endTurn(){if(B.busy||B.over)return;B.busy=true;B.clock=0;B.hk=nul
   await sleep(450);if(B.vuln>0)B.vuln--;if(B.weak>0)B.weak--;if(checkEnd())return;startTurn();}
 const ICON=k=>`<img class="ic" src="${LOCAL['icon/'+k]||ART.icon+k+'.jpg'}" onerror="this.style.display='none'">`;
 const SLBL={iron:'铁甲',silk:'金缕衣',purple:'紫光',block:'护甲',str:'蓄力（士气）',vuln:'破绽',weak:'虚弱',poison:'蒙汗药'};
-const SDESC={iron:'每次被攻击都少掉这么多点伤害，整场都在，不会被打掉（徐宁能破）。',silk:'挡掉一次伤害后减 1 层；多段攻击每一段都算一次（侯健能破）。',purple:'紫光层数。带紫光的攻击每打一下先加层，再多打「层数×层数」点。回合结束清零。',block:'抵消等量伤害，到自己下次行动时清零。',str:'每次攻击多打这么多点；负数则少打。',vuln:'受到的伤害 +50%，每回合减 1。',weak:'造成的伤害 -25%，每回合减 1。',poison:'每回合行动前先掉这么多生命，然后减 1 层。'};
+const SDESC={iron:'每次被攻击都少掉这么多点伤害，整场都在，不会被打掉（徐宁能破）。',silk:'铁甲和护甲都没挡住时才生效：挡掉这一次伤害后减 1 层；多段攻击每一段都算一次（侯健能破）。',purple:'紫光层数。带紫光的攻击每打一下先加层，再多打「层数×层数」点。回合结束清零。',block:'抵消等量伤害，到自己下次行动时清零。',str:'每次攻击多打这么多点；负数则少打。',vuln:'受到的伤害 +50%，每回合减 1。',weak:'造成的伤害 -25%，每回合减 1。',poison:'每回合行动前先掉这么多生命，然后减 1 层。'};
 const chip=(k,n)=>`<span class="st ${k}" data-tip="${SLBL[k]} ${n}。${SDESC[k]}">${ICON(k)}<b>${n}</b></span>`;
 const xchip=(t,n,tip)=>`<span class="st x" data-tip="${tip}"><i>${t}</i><b>${n}</b></span>`;
 const stHTML=o=>['block','iron','silk','str','vuln','weak','poison','purple'].filter(k=>k==='str'?o[k]:o[k]>0).map(k=>k==='poison'&&o.cap?`<span class="st poison" data-tip="蒙汗药 ${o.poison}。${SDESC.poison}叠到 ${o.cap} 层就被麻翻，跳过一次行动。">${ICON('poison')}<b>${o.poison}/${o.cap}</b></span>`:chip(k,o[k])).join('')
-  +(o.turncoat?xchip('间','','中了反间计：它的下一次攻击会打在同伙身上。'):'')+(o.immune>0?xchip('免','','免疫攻击：到它下次行动之后的那个回合结束为止，你的攻击伤不到它（蒙汗药照样发作）。'):'')+(o.mark?xchip('印','','血印：本回合打它的伤害都回复成山寨的生命。'):'')+(o.pacify?xchip('化','','它下次若要攻击，会改成给自己加等量护甲。'):'')+(o.d&&pairSafe(o)?xchip('护','','同伙还硬朗：现在它不受任何伤害。'):'')+(o.d&&o.d.tips?o.d.tips.map(t=>xchip(t.c,'',t.t)).join(''):'')+(o===B&&B.drunk?xchip('醉',B.drunk,'醉意：本回合喝过的酒。每碗让你本回合每次攻击多打 1 点。'):'')+(o===B&&B.ward?xchip('券','','丹书铁券：受到致命伤害时留住 1 点生命并得 20 护甲。'):'')+(o===B&&B.bank?xchip('蓄','','没花完的义气会留到下回合。'):'');
+  +(o.turncoat?xchip('间','','中了反间计：它的下一次攻击会打在同伙身上。'):'')+(o.immune>0?xchip('免','','免疫攻击：到它下次行动之后的那个回合结束为止，你的攻击伤不到它（蒙汗药照样发作）。'):'')+(o.mark?xchip('印','','血印：本回合打它的伤害都回复成山寨的生命。'):'')+(o.pacify?xchip('化','','它下次若要攻击，会改成给自己加等量护甲。'):'')+(o.d&&pairSafe(o)?xchip('护','','同伙还硬朗：现在它不受任何伤害。'):'')+(o.d&&(o.tips||o.d.tips)?(o.tips||o.d.tips).map(t=>xchip(t.c,'',t.t)).join(''):'')+(o===B&&B.drunk?xchip('醉',B.drunk,'醉意：本回合喝过的酒。每碗让你本回合每次攻击多打 1 点。'):'')+(o===B&&B.ward?xchip('券','','丹书铁券：受到致命伤害时留住 1 点生命并得 20 护甲。'):'')+(o===B&&B.bank?xchip('蓄','','没花完的义气会留到下回合。'):'');
 function intentHTML(e){if(e.stun)return '<b class="buf" data-tip="眩晕中：这回合它什么也做不了。">晕</b>';const rg=TR(e).rage;if(rg&&!e.raged&&e.hp<rg&&e.hp>5)return `<b data-tip="${e.name}要拼命了：自己只留 5 点生命，打你 ${e.hp-5} 点。">${ICON('atk')}${e.hp-5}</b>`;
   let s='';for(let k=0;k<actsOf(e);k++)s+=intentOne(e,e.d.moves[(e.mi+k)%e.d.moves.length]);return s;}
 function intentOne(e,m){const a=(n,t)=>`${ICON('atk')}${enemyDmg(e,n)}${t>1?'×'+t:''}`,note='数字已算上它的蓄力、虚弱和你的破绽；紫光另加；你的铁甲、金缕衣、护甲会先抵掉伤害。';

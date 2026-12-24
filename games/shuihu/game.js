@@ -179,7 +179,7 @@ function startTurn(){B.tig=0;B.btn=0;B.sjn=0;B.cmd=0;B.guard=0;B.postSeen={};B.p
 function costOf(c){const d=def(c);if(d.unplayable)return 99;if(c.zero)return 0;if(B&&B.freeMa&&d.fac==='ma')return 0;if(d.cost==='X')return B?Math.max(1,B.energy):0;let k=d.cost-(c.cut||0);if(B){k-=c.hcut||0;if(B.trapCut&&fxOf(c).some(f=>f.trap))k-=B.trapCut;if(d.bond.some(b=>B.played.has(b)))k-=BOND_CUT;k+=c.re||0;for(const f of fxOf(c))if(f.t==='cut')k-=f.n*cutN(f.k);if(B.count===0)k-=B.firstCut;for(const it of B.field)for(const f of it.fx)if(f.t==='facCut'&&it.c!==c&&def(it.c).fac===d.fac)k-=f.n;if(B.cmd)k-=2;if(POST[c.id]==='sj')k-=B.sjn||0;k=Math.max(0,k)+(c.nuwa||c.wine?0:costUp());}return Math.max(0,k);}
 const cutN=k=>k==='hand'?B.hand.length:k==='first'?(B.count===0?1:0):k==='play'?B.count:k==='drink'?B.drunk:k==='foes'?alive().length:k==='lost'?Math.floor((R.maxhp-R.hp)/10):k==='hit'?B.hitsLast:0;
 const passive=f=>f.trig||f.on||f.trap||f.delay;
-const TARGETED={cutPct:1,unsilk:1,mark:1,pacify:1,execPct:1,detonate:1,strip:1,stun:1,sap:1,execute:1,steal:1,turncoat:1,release:1,unbuff:1},aimed=f=>!passive(f)&&!f.aoe&&((f.t==='dmg'&&!f.random)||f.t==='apply'||TARGETED[f.t]);
+const TARGETED={cutPct:1,unsilk:1,mark:1,pacify:1,execPct:1,detonate:1,strip:1,stun:1,sap:1,execute:1,steal:1,turncoat:1,release:1,unbuff:1},aimed=f=>!passive(f)&&!f.aoe&&((f.t==='dmg'&&!f.random&&!f.split)||f.t==='apply'||TARGETED[f.t]);
 const activeFx=(c,opt)=>{const out=[];for(const f of fxOf(c)){if(f.t==='choose')out.push(...f.opts[opt||0]);else out.push(f);}return out;};
 const needsTargetFx=l=>l.some(aimed)&&alive().length>1,needsTarget=c=>needsTargetFx(activeFx(c,B.opt));
 const move=e=>e.d.moves[e.mi];
@@ -311,7 +311,7 @@ function openChoice(i,ch){const c=B.hand[i];modal.innerHTML=`<h3>${def(c).name} 
     if(needsTargetFx(activeFx(c,B.opt))){B.sel=i;render();}else play(i,null,B.opt);};}
 async function play(i,target,opt,free){const c=B.hand[i];if(!c)return;const cd=def(c),cost=free?0:costOf(c),counts=!c.wine&&!c.nuwa,lim=cardLimit();if((B.busy&&!free)||B.over||cd.unplayable||cost>B.energy||(lim&&counts&&!free&&B.cards>=lim))return;B.busy=true;sfx('card');
   const all=activeFx(c,opt),fxs=all.filter(f=>!passive(f)),trigs=all.filter(f=>f.trig),traps=all.filter(f=>f.trap),delays=all.filter(f=>f.delay),tg=fxs.some(aimed)?(target&&!target.dead?target:alive()[0]):null;
-  {const sig=fxOn()&&FX.sig(c.id),hits=fxs.filter(f=>f.t==='dmg'),wide=fxs.some(f=>(f.aoe||f.random)&&(f.t==='dmg'||f.t==='apply')),el=app.querySelector(`.hand .card[data-i="${i}"]`);let shown=false;
+  {const sig=fxOn()&&FX.sig(c.id),hits=fxs.filter(f=>f.t==='dmg'),wide=fxs.some(f=>(f.aoe||f.random||f.split)&&(f.t==='dmg'||f.t==='apply')),el=app.querySelector(`.hand .card[data-i="${i}"]`);let shown=false;
     if(sig&&sig.fx){const ts=(wide?alive():tg?[tg]:[]).map(foeRc).filter(Boolean),pv=app.querySelector('.preview');if(el)el.style.visibility='hidden';if(pv)pv.remove();
       shown=await FX.cast(c.id,{src:artSrc(c.id),nick:cd.nick,name:cd.name,ts,me:meRc(),foes:rc(app.querySelector('.foes')),kept:c.kept||0,drunk:B.drunk,re:c.re||0,x:cd.cost==='X'?B.energy:0,low:R.hp<R.maxhp/2});}
     if(!shown)await flyCard(i,tg,!fxs.some(f=>f.t==='dmg'||f.t==='apply'||TARGETED[f.t]),all.some(passive)&&!hits.length);

@@ -211,3 +211,7 @@ button{font-family:inherit;cursor:pointer}
 .port .panel .row.seven .card{font-size:2.25vw}.port .row.seven{gap:6px}
 /* 回手的牌（张清连发、李逵鲍旭杀回）半透明 */
 .hand .card.ghost{opacity:.55}.hand .card.ghost:hover,.hand .card.ghost.sel,.preview .card.ghost{opacity:.85}
+
+/* 临时牌（变出来的，用完即失）：朦胧 */
+.card.mist{border-style:dashed;border-color:#b9c4d6;filter:saturate(.55) brightness(1.08);box-shadow:0 0 14px rgba(200,220,255,.55)}
+.card.mist::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,0) 35%,rgba(232,240,255,.5) 100%),linear-gradient(180deg,rgba(235,242,255,.28),rgba(235,242,255,.1));backdrop-filter:blur(.6px)}

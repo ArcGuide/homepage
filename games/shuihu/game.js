@@ -104,7 +104,7 @@ function nextStep(){R.step++;if(R.step>=R.steps.length){R.step=0;R.slot++;showFo
 function showFork(){B=null;setBg('cover');R.fork=1;
   if(R.slot===3&&R.deck.some(c=>c.id===113)){R.deck=R.deck.filter(c=>c.id!==113);R.will=1;save();app.innerHTML=topBar()+`<div class="panel story"><h2>晁天王归天</h2><p>晁天王亲自领兵下山，面上中了一支药箭，抬回山寨，当夜便去了。<br>临终只留下一句话：「下一仗，谁亲手拿下敌酋，谁便是梁山泊主。」<br><br>晁盖从名册里去掉了。下一回亲手击倒首领的那位好汉，会得到操练，并且永久少花 1 点义气。</p><button class="btn big" data-act="fork">举哀，再议出兵</button></div>`;return;}
   const l=ACTS.map((a,i)=>i).filter(i=>ACTS[i].slot===R.slot);pickFork(l[Math.floor(Math.random()*l.length)]);}
-function pickFork(i){sfx('ui');R.act=i;R.step=0;R.fork=0;R.steps=genSteps();showMap();}
+function pickFork(i){sfx('ui');R.act=i;R.step=0;R.fork=0;R.eliteSeen=[];R.steps=genSteps();showMap();}
 
 // ---- 战斗 ----
 // 小兵成群：全是小兵的一仗凑到 3~5 人；有名有姓的不变多，只是身边的小兵多一倍（全场最多 5 人）
@@ -169,7 +169,9 @@ const showCard=(d,tag,col)=>{if(!fxOn())return;const at=B.clock||0,id=d.id;setTi
 function tossCards(n,ctx,dd){for(let k=0;k<n;k++){const l=B.hand.filter(h=>!h.wine&&!h.nuwa&&h!==ctx.card&&!fxOf(h).some(g=>g.t==='nodisc'));if(!l.length)break;const d=pick(l);B.hand.splice(B.hand.indexOf(d),1);d.eph=0;d.zero=0;if(!d.temp){B.disc.push(d);B.tossed.push(d);}showCard(d,'弃','#ff9a8a');fxAt('me','弃 '+def(d).name,'r');B.clock=(B.clock||0)+260;for(const g of fxOf(d))if(g.on==='disc'&&alive().length)execFx(g,{card:d,auto:true,x:0});if(dd&&alive().length)execFx({t:'dmg',n:dd,random:1},{card:ctx.card,auto:true,x:0});B.clock=(B.clock||0)+380;}}
 const BASE_ENERGY=9,BOND_CUT=2;
 const mkFoe=id=>{const d=ENEMIES[id],hp=d.hp[0]+rnd(d.hp[1]-d.hp[0]+1),alt=d.alts?pick(d.alts):null;return{id,d,tr:alt?Object.assign({},d.tr,alt.tr):d.tr,tips:alt?d.tips.concat(alt.tips):d.tips,name:d.name,hp,maxhp:hp,block:0,str:0,vuln:0,weak:0,poison:0,iron:((alt&&alt.tr.iron)||(d.tr||{}).iron)||0,silk:((alt&&alt.tr.silk)||(d.tr||{}).silk)||0,purple:0,immune:0,mark:0,pacify:0,took:0,lowDone:{},mi:d.boss?0:rnd(d.moves.length),dead:false,stun:0,cap:d.boss?24:d.elite?16:10,turncoat:0};};
-function startBattle(kind){if(FX)FX.reset();const a=ACTS[R.act],grp=crowd(kind==='boss'?a.boss:pick(kind==='elite'?a.elite:a.normal));R.fights++;
+// 同一回里的劲敌不重复：打过的先不出，全打过了再重来
+function pickElite(a){let seen=R.eliteSeen||(R.eliteSeen=[]),l=a.elite.map((g,i)=>i).filter(i=>!seen.includes(i));if(!l.length){seen.length=0;l=a.elite.map((g,i)=>i);}const i=pick(l);seen.push(i);return a.elite[i];}
+function startBattle(kind){if(FX)FX.reset();const a=ACTS[R.act],grp=crowd(kind==='boss'?a.boss:kind==='elite'?pickElite(a):pick(a.normal));R.fights++;
   B={kind,enemies:grp.map(mkFoe),
     draw:shuffle(R.deck.map(c=>({id:c.id,up:c.up,cut:c.cut,src:c}))),hand:[],disc:[],field:[],traps:[],tstr:0,drunk:0,ward:0,wardUsed:0,bank:0,firstCut:0,hitsLast:0,hitsNow:0,cur:null,last:null,opt:null,energy:0,block:0,str:0,vuln:0,weak:0,iron:0,silk:0,purple:0,sac:0,tossed:[],turnDmg:0,hold:0,trapCut:0,freeMa:0,bp:{},cards:0,played:new Set(),count:0,nextEnergy:0,nextDraw:0,turn:0,sel:null,busy:false,fx:[],over:false};
   startTurn();}

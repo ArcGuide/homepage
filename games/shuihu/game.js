@@ -156,6 +156,7 @@ function die(e){const ei=B.enemies.indexOf(e);e.hp=0;e.dead=true;e.killer=B.cur;
 // 掉血（任何来源）：过血线给金缕衣 / 免疫，低血时的一次性金缕衣，死了看有没有人救
 function lose(e,n){if(e.dead||n<=0)return;const before=e.hp,ei=B.enemies.indexOf(e);e.hp-=n;if(e.hp<=0){die(e);return;}
   const st=TR(e).step;if(st){const k=Math.floor((e.maxhp-e.hp)/st.n)-Math.floor((e.maxhp-before)/st.n);if(k>0&&(!st.floor||e.hp>=st.floor)){if(st.silk){e.silk+=st.silk*k;fxAt(ei,'金缕衣 +'+st.silk*k,'r','buff');}if(st.immune){e.immune=2;e.stun=0;e.turncoat=0;e.pacify=0;fxAt(ei,'免疫一回合','r','buff');}}}
+  {const cl=TR(e).call;if(cl&&!e.called&&e.hp<e.maxhp/2){e.called=1;let k=0;for(let i=0;i<cl.n&&alive().length<5;i++){B.enemies.push(mkFoe(cl.id));k++;}if(k)fxAt(ei,'援兵到！','r','buff');}}
   for(const l of TR(e).low||[])if(l.k==='silk'&&e.hp<l.hp&&!e.lowDone[l.hp]){e.lowDone[l.hp]=1;e.silk+=l.n;fxAt(ei,'金缕衣 +'+l.n,'r','buff');}}
 function sacrifice(n){R.hp-=n;B.sac+=n;fxAt('me','牺牲 -'+n,'r','hurt');}
 // 烈火 / 净水 / 紫光 / 铁甲 / 金缕衣 的小特效
@@ -164,10 +165,12 @@ function elemFx(t,k){if(!fxOn())return;const at=B.clock||0;setTimeout(()=>{if(!B
 // 一次伤害带的属性：牌自己的，加上驻场好汉给的，加上结义兄弟借的紫光
 function attrs(f,c){const o={fire:f.fire?1:0,water:f.water?1:0,purple:f.purple||0,breakIron:f.breakIron?1:0};for(const it of B.field)for(const g of it.fx)if(g.t==='aura'){if(g.k==='fire')o.fire=1;else if(g.k==='water')o.water=1;else if(g.k==='purple')o.purple=Math.max(o.purple,g.n);}if(B.bp&&B.bp[c.id])o.purple=Math.max(o.purple,B.bp[c.id]);return o;}
 // 因效果弃牌：酒、女娲、打出的这张、标了「不可弃」的不会被弃。dd：每弃一张随机打敌人这么多点
-function tossCards(n,ctx,dd){for(let k=0;k<n;k++){const l=B.hand.filter(h=>!h.wine&&!h.nuwa&&h!==ctx.card&&!fxOf(h).some(g=>g.t==='nodisc'));if(!l.length)break;const d=pick(l);B.hand.splice(B.hand.indexOf(d),1);d.eph=0;d.zero=0;if(!d.temp){B.disc.push(d);B.tossed.push(d);}fxAt('me','弃 '+def(d).name,'r');for(const g of fxOf(d))if(g.on==='disc'&&alive().length)execFx(g,{card:d,auto:true,x:0});if(dd&&alive().length)execFx({t:'dmg',n:dd,random:1},{card:ctx.card,auto:true,x:0});}}
+const showCard=(d,tag,col)=>{if(!fxOn())return;const at=B.clock||0,id=d.id;setTimeout(()=>{if(B)FX.show(artSrc(id),CARDS[id].name,innerWidth/2,innerHeight*.58,{tag,col,ms:800});},at);};
+function tossCards(n,ctx,dd){for(let k=0;k<n;k++){const l=B.hand.filter(h=>!h.wine&&!h.nuwa&&h!==ctx.card&&!fxOf(h).some(g=>g.t==='nodisc'));if(!l.length)break;const d=pick(l);B.hand.splice(B.hand.indexOf(d),1);d.eph=0;d.zero=0;if(!d.temp){B.disc.push(d);B.tossed.push(d);}showCard(d,'弃','#ff9a8a');fxAt('me','弃 '+def(d).name,'r');B.clock=(B.clock||0)+260;for(const g of fxOf(d))if(g.on==='disc'&&alive().length)execFx(g,{card:d,auto:true,x:0});if(dd&&alive().length)execFx({t:'dmg',n:dd,random:1},{card:ctx.card,auto:true,x:0});B.clock=(B.clock||0)+380;}}
 const BASE_ENERGY=9,BOND_CUT=2;
+const mkFoe=id=>{const d=ENEMIES[id],hp=d.hp[0]+rnd(d.hp[1]-d.hp[0]+1),alt=d.alts?pick(d.alts):null;return{id,d,tr:alt?Object.assign({},d.tr,alt.tr):d.tr,tips:alt?d.tips.concat(alt.tips):d.tips,name:d.name,hp,maxhp:hp,block:0,str:0,vuln:0,weak:0,poison:0,iron:((alt&&alt.tr.iron)||(d.tr||{}).iron)||0,silk:((alt&&alt.tr.silk)||(d.tr||{}).silk)||0,purple:0,immune:0,mark:0,pacify:0,took:0,lowDone:{},mi:d.boss?0:rnd(d.moves.length),dead:false,stun:0,cap:d.boss?24:d.elite?16:10,turncoat:0};};
 function startBattle(kind){if(FX)FX.reset();const a=ACTS[R.act],grp=crowd(kind==='boss'?a.boss:pick(kind==='elite'?a.elite:a.normal));R.fights++;
-  B={kind,enemies:grp.map(id=>{const d=ENEMIES[id],hp=d.hp[0]+rnd(d.hp[1]-d.hp[0]+1),alt=d.alts?pick(d.alts):null;return{id,d,tr:alt?Object.assign({},d.tr,alt.tr):d.tr,tips:alt?d.tips.concat(alt.tips):d.tips,name:d.name,hp,maxhp:hp,block:0,str:0,vuln:0,weak:0,poison:0,iron:((alt&&alt.tr.iron)||(d.tr||{}).iron)||0,silk:((alt&&alt.tr.silk)||(d.tr||{}).silk)||0,purple:0,immune:0,mark:0,pacify:0,took:0,lowDone:{},mi:d.boss?0:rnd(d.moves.length),dead:false,stun:0,cap:d.boss?24:d.elite?16:10,turncoat:0};}),
+  B={kind,enemies:grp.map(mkFoe),
     draw:shuffle(R.deck.map(c=>({id:c.id,up:c.up,cut:c.cut,src:c}))),hand:[],disc:[],field:[],traps:[],tstr:0,drunk:0,ward:0,wardUsed:0,bank:0,firstCut:0,hitsLast:0,hitsNow:0,cur:null,last:null,opt:null,energy:0,block:0,str:0,vuln:0,weak:0,iron:0,silk:0,purple:0,sac:0,tossed:[],turnDmg:0,hold:0,trapCut:0,freeMa:0,bp:{},cards:0,played:new Set(),count:0,nextEnergy:0,nextDraw:0,turn:0,sel:null,busy:false,fx:[],over:false};
   startTurn();}
 // 手牌留在手里，最多 10 张（满了就不抽）。牌堆抽空时，抽到的是「女娲」：打出它才会把弃牌洗回牌堆
@@ -188,7 +191,7 @@ const intentAtk=e=>{if(e.stun)return false;const m=move(e);return m.k==='atk'||(
 const intentK=(e,k)=>!e.stun&&move(e).k===k,anyOr=(ctx,fn)=>ctx.target&&!ctx.target.dead?fn(ctx.target):alive().some(fn);
 const nextHit=e=>{if(!intentAtk(e))return 0;const m=move(e);return enemyDmg(e,m.k==='atk'?m.n:m.atk)*(m.times||1);};
 function koCheck(t){if(!t.dead&&!(t.immune>0)&&t.poison>=t.cap){t.stun=1;t.cap=Math.ceil(t.cap*1.5);fxAt(B.enemies.indexOf(t),'麻翻！','g','debuff');if(fxOn()){const r=foeRc(t);if(r){FX.banner('倒也！倒也！',r.cx,r.y+r.h*.3,{col:'#b6ff8a',size:Math.min(52,r.w*.24),ms:1000});FX.burst('mist',r.cx,r.cy,10);FX.glyphs('✦',r.cx,r.y,6,{col:'#ffe27a',rx:60,ry:10});FX.snd('chime');}}}}
-const enemyDmg=(e,n)=>{let d=Math.max(0,n+e.str);if(e.weak>0)d=Math.floor(d*.75);if(B.vuln>0)d=Math.floor(d*1.5);return d;};
+const enemyDmg=(e,n)=>{let d=Math.max(0,n+e.str+alive().reduce((a,x)=>a+(x!==e&&TR(x).rally||0),0));if(e.weak>0)d=Math.floor(d*.75);if(B.vuln>0)d=Math.floor(d*1.5);return d;};
 function fxAt(who,txt,cls,anim){B.fx.push({who,txt,cls,anim,at:B.clock||0,kind:B.hk,heavy:B.heavy});}
 // 一下伤害落到敌人身上：免疫 / 闪避 → 铁甲（每下少掉这么多）→ 金缕衣（免掉一次，减一层）→ 护甲 → 掉血。o：ally 同伙打的，splash 烈火溅到的，fire 带烈火，breakIron 先破等量铁甲
 function hitRaw(e,d,pierce,o){o=o||{};if(e.dead)return 0;const ei=B.enemies.indexOf(e),no=t=>{fxAt(ei,t,'g','guard');return 0;};
@@ -204,6 +207,7 @@ function hitRaw(e,d,pierce,o){o=o||{};if(e.dead)return 0;const ei=B.enemies.inde
 // 你的一次攻击：士气、紫光（先加层，再多打 层数×层数）、破绽、虚弱都算完，再落到敌人身上；连环马先平摊
 function hitEnemy(e,n,pierce,o){o=o||{};if(e.dead)return 0;let d=Math.max(0,n+B.str+B.tstr);if(o.purple){e.purple+=o.purple;d+=e.purple*e.purple;}if(e.vuln>0)d=Math.floor(d*1.5);if(B.weak>0)d=Math.floor(d*.75);
   if(TR(e).share){const g=alive().filter(x=>x.id===e.id);if(g.length>1){const each=Math.floor(d/g.length);let t=0;for(const x of g)t+=hitRaw(x,each,pierce,o);return t;}}
+  {const th=TR(e).thorn;if(th&&!o.splash&&!o.ally){const ab=Math.min(B.block,th),l=th-ab;B.block-=ab;if(l>0){R.hp-=l;fxAt('me','反击 -'+l,'r','hurt');}else fxAt('me','反击挡住','g','shield');}}
   return hitRaw(e,d,pierce,o);}
 // 一条效果的「若…」条件现在成不成立。pre：这张牌还在手里（只用于显示）
 function condMet(f,c,ctx,pre){const k=f.cond;if(!k)return true;if(k==='played')return B.played.has(f.who);
@@ -248,7 +252,7 @@ function execFx(f,ctx){const c=ctx.card,cd=def(c);B.hk=FX?FX.hitKind(c.id):null;
   else if(f.t==='silk'){B.silk+=f.n;fxAt('me','金缕衣 +'+f.n,'g','shield');elemFx('me','silk');sfx('blk');}
   else if(f.t==='healSac'){const h=Math.min(B.sac,R.maxhp-R.hp);R.hp+=h;B.sac=0;fxAt('me',h?'+'+h:'没有牺牲过','g','spark');}
   else if(f.t==='recall'){const l=shuffle([...new Set(B.tossed)].filter(d=>B.disc.includes(d))).slice(0,f.n);for(const d of l){B.disc.splice(B.disc.indexOf(d),1);B.draw.splice(rnd(B.draw.length+1),0,d);}fxAt('me',l.length?'放回牌堆：'+l.map(d=>def(d).name).join('、'):'没有被弃的牌','g','spark');}
-  else if(f.t==='replay'){const skip={replay:1,tutor:1,discover:1,rehand:1,follow:1,exhaust:1,nodisc:1,retain:1};for(const d of B.tossed.slice()){if(!alive().length)break;fxAt('me','重演 '+def(d).name,'g','spark');for(const g of activeFx(d,0))if(!passive(g)&&!skip[g.t]&&alive().length)execFx(g,{card:d,auto:true,x:def(d).cost==='X'?1:0});B.clock=(B.clock||0)+140;}if(!B.tossed.length)fxAt('me','还没有被弃的牌','g');}
+  else if(f.t==='replay'){const skip={replay:1,tutor:1,discover:1,rehand:1,follow:1,exhaust:1,nodisc:1,retain:1};for(const d of B.tossed.slice()){if(!alive().length)break;showCard(d,'重演','#8fe6a0');fxAt('me','重演 '+def(d).name,'g','spark');B.clock=(B.clock||0)+260;for(const g of activeFx(d,0))if(!passive(g)&&!skip[g.t]&&alive().length)execFx(g,{card:d,auto:true,x:def(d).cost==='X'?1:0});B.clock=(B.clock||0)+520;}if(!B.tossed.length)fxAt('me','还没有被弃的牌','g');}
   else if(f.t==='trapCut'){B.trapCut+=f.n;fxAt('me','埋伏牌少花 '+f.n,'g','spark');}
   else if(f.t==='maCut'){let k=0;for(const h of B.hand)if(def(h).fac==='ma'){h.hcut=(h.hcut||0)+f.n;k++;}fxAt('me',k?k+' 张马军少花 '+f.n:'手里没有马军','g','spark');}
   else if(f.t==='freeMa'){B.freeMa=1;fxAt('me','下一张马军免费','g','spark');}
@@ -352,6 +356,7 @@ function enemyAct(e,ei){let hurt=false;
   if(e.pacify){e.pacify=0;if(isAtk){const v=nextHit(e);e.block+=v;fxAt(ei,'化攻为守 +'+v,'g','guard');sfx('blk');e.mi=(e.mi+1)%e.d.moves.length;return;}}
   if(m.k==='atk'){strike(m.n,m.times);e.act='lunge';}else if(m.k==='blk'){e.block+=m.n;fxAt(ei,'护甲 +'+m.n,'g','guard');sfx('blk');}else if(m.k==='buff'){e.str+=m.n;fxAt(ei,'蓄力 +'+m.n,'r','buff');}
   else if(m.k==='debuff'){if(m.atk){strike(m.atk,1);e.act='lunge';}B[m.s]+=m.n;fxAt('me',SNAME[m.s]+' +'+m.n,'r');}
+  if(isAtk&&hurt&&TR(e).rob&&R.gold>0){const k=Math.min(R.gold,TR(e).rob);R.gold-=k;fxAt('me','被劫 '+k+' 文','r');}
   if(isAtk&&hurt&&TR(e).toss&&R.hp>0&&!e.dead){fxAt(ei,'夺牌','r','buff');tossCards(1,{card:null});}
   if(isAtk){e.turncoat=0;const g=TR(e).gift;if(g&&!e.dead&&B.hand.length<10){B.hand.push({id:g,temp:1});fxAt('me','手里多了一张'+CARDS[g].name,'g','spark');}}
   if(!e.dead)e.mi=(e.mi+1)%e.d.moves.length;}
@@ -361,6 +366,7 @@ async function endTurn(){if(B.busy||B.over)return;B.busy=true;B.clock=0;B.hk=nul
   for(const e of B.enemies){e.purple=0;e.mark=0;}render();if(checkEnd())return;
   for(const e of B.enemies){if(e.dead)continue;await sleep(480);if(!B)return;if(e.dead)continue;B.clock=0;B.hk=null;e.block=0;const ei=B.enemies.indexOf(e);
     if(e.poison>0){if(!shielded(e,'other')){fxAt(ei,'-'+e.poison,'g','poison');lose(e,e.poison);}e.poison--;if(e.dead){render();continue;}}
+    {const rg=TR(e).regen;if(rg&&e.hp<e.maxhp&&!e.dead){const h=Math.min(rg,e.maxhp-e.hp);e.hp+=h;fxAt(ei,'愈合 +'+h,'r','buff');}}
     const na=actsOf(e);
     for(let a=0;a<na&&!e.dead&&R.hp>0;a++){if(a){render();e.act=0;await sleep(430);if(!B)return;B.clock=0;}
       if(!e.stun){const m0=move(e),kind=m0.k==='atk'||(m0.k==='debuff'&&m0.atk)?'atk':m0.k;for(const tr of B.traps.slice())if(tr.kind===kind&&!e.dead){B.traps.splice(B.traps.indexOf(tr),1);B.clock=0;fxAt(ei,'中了埋伏','g','debuff');if(fxOn()){const r=foeRc(e);if(r){FX.show(artSrc(tr.c.id),def(tr.c).name,r.x-10,r.y+r.h*.75,{tag:'埋伏',col:'#7dff8a',ms:900});FX.banner('有埋伏！',r.cx,r.y+r.h*.25,{col:'#9dff8a',size:Math.min(60,r.w*.3),ms:900});FX.burst('jade',r.cx,r.y+r.h*.8,22,1,{dir:-Math.PI/2,spread:.8});[0,70,140].forEach(t=>setTimeout(()=>FX.snd('drum'),t));}}for(const g of tr.fx)execFx(g,{card:tr.c,target:e,auto:true,x:0});if(!tr.c.temp)B.disc.push(tr.c);render();await sleep(380);if(!B)return;}if(e.dead)break;}

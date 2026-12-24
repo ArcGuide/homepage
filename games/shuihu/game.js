@@ -251,7 +251,7 @@ function execFx(f,ctx){const c=ctx.card,cd=def(c);B.hk=FX?FX.hitKind(c.id):null;
   else if(f.t==='trapCut'){B.trapCut+=f.n;fxAt('me','埋伏牌少花 '+f.n,'g','spark');}
   else if(f.t==='maCut'){let k=0;for(const h of B.hand)if(def(h).fac==='ma'){h.hcut=(h.hcut||0)+f.n;k++;}fxAt('me',k?k+' 张马军少花 '+f.n:'手里没有马军','g','spark');}
   else if(f.t==='freeMa'){B.freeMa=1;fxAt('me','下一张马军免费','g','spark');}
-  else if(f.t==='callBond'){const l=[...B.draw,...B.disc].filter(h=>cd.bond.includes(h.id)).slice(0,f.n),got=[];for(const h of l){if(B.hand.length>=10)break;const p=B.draw.includes(h)?B.draw:B.disc;p.splice(p.indexOf(h),1);if(f.free)h.zero=1;B.hand.push(h);got.push(def(h).name);}fxAt('me',got.length?'请来 '+got.join('、'):'结义兄弟不在牌堆里','g','spark');}
+  else if(f.t==='callBond'){const l=[...B.draw,...B.disc].filter(h=>cd.bond.includes(h.id)).slice(0,f.n),got=[];for(const h of l){if(B.hand.length>=10)break;const p=B.draw.includes(h)?B.draw:B.disc;p.splice(p.indexOf(h),1);if(f.free)h.zero=1;B.hand.push(h);got.push(def(h).name);}for(const id of shuffle(cd.bond.filter(b=>b<=108&&CARDS[b]&&!l.some(h=>h.id===b)))){if(got.length>=f.n||B.hand.length>=10)break;const h={id,temp:1};if(f.free)h.zero=1;B.hand.push(h);got.push(def(h).name);}fxAt('me',got.length?'请来 '+got.join('、'):'手牌满了','g','spark');}
   else if(f.t==='bondPurple'){for(const b of cd.bond)B.bp[b]=Math.max(B.bp[b]||0,f.n);fxAt('me','结义兄弟带紫光','g','spark');}
   else if(f.t==='drunkToStr'){const k=B.drunk*f.n;B.str+=k;B.tstr-=B.drunk;B.drunk=0;fxAt('me',k?'醉意化作士气 +'+k:'没有醉意','g','spark');}
   else if(f.t==='hold'){B.hold=1;fxAt('me','留客：本该消失的牌多留一回合','g','spark');}

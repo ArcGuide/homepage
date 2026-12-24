@@ -116,7 +116,7 @@ const E={
     img('crescent',m.cx,m.cy,w,[{transform:'translate(-110%,-50%) scaleX(.5) rotate(-8deg)',opacity:0},{transform:C+' rotate(-4deg)',opacity:1,offset:.45},{transform:'translate(-35%,-50%) rotate(0deg)',opacity:1,offset:.65},{transform:'translate(-5%,-50%) scale(1.1)',opacity:0}],700,{easing:'cubic-bezier(.6,0,.2,1)'});
     T(()=>{shake(11,340);snd('ring');line(m.cx-m.w*1.2,m.cy+30,m.cx+m.w*1.2,m.cy-30,'#5dffc0',14,380);burst('jade',m.cx,m.cy,46,1.2);},420);return 430;},
   // 林冲 · 风雪山神庙：大雪，豹影一现，一枪穿屏。没忍满时只是雪里一枪
-  leopard(c){const m=mid(c),full=(c.kept||0)>=3;fall('snow',full?150:50,full?900:500);snd('wind');
+  leopard(c){const m=mid(c),full=true;fall('snow',full?150:50,full?900:500);snd('wind');
     if(!full){line(m.cx-W*.3,m.cy+H*.28,m.cx+30,m.cy-10,'#dff3ff',8,330,180);T(()=>{burst('frost',m.cx,m.cy,22);snd('ring');},330);return 340;}
     tint('linear-gradient(#0b1626dd,#1a0f08cc)',1500);add(`<div class="fx-fire"></div>`,1500);
     T(()=>{snd('roar');img('leopard',m.cx,m.cy-20,Math.min(H*.8,600),[{transform:C+' scale(.6)',opacity:0},{transform:C+' scale(1.05)',opacity:1,offset:.3},{transform:C+' scale(1.1)',opacity:1,offset:.7},{transform:C+' scale(1.35)',opacity:0}],800);},260);
@@ -175,7 +175,7 @@ const E={
 // 好汉 → 演出。t：A 全屏大招（先出人物横幅）；B 亮相；hit：普通打击的形态
 const BY={
   公孙胜:{t:'A',fx:'dragon',sk:'五雷天罡正法',col:'#8a5cff',hit:'bolt'},武松:{t:'A',fx:'tiger',sk:'景阳冈上',col:'#ff9d2e',hit:'fist'},关胜:{t:'A',fx:'crescent',sk:'青龙偃月 · 拖刀计',col:'#2fd49a',hit:'slash'},
-  林冲:{t:'A',fx:'leopard',sk:'风雪山神庙',col:'#bfe6ff',hit:'spear',when:c=>(c.kept||0)>=3},鲁智深:{t:'A',fx:'monk',sk:'三拳打死镇关西',col:'#ffd34d',hit:'fist',own:1},秦明:{t:'A',fx:'thunderfire',sk:'霹雳火',col:'#ff5a2e',hit:'staff'},
+  林冲:{t:'A',fx:'leopard',sk:'风雪山神庙',col:'#bfe6ff',hit:'spear'},鲁智深:{t:'A',fx:'monk',sk:'三拳打死镇关西',col:'#ffd34d',hit:'fist',own:1},秦明:{t:'A',fx:'thunderfire',sk:'霹雳火',col:'#ff5a2e',hit:'staff'},
   李逵:{t:'A',fx:'whirl',sk:'黑旋风',col:'#d33',hit:'axe'},樊瑞:{t:'A',fx:'darkwind',sk:'芒砀山妖法',col:'#7a4ad6'},卢俊义:{t:'A',fx:'qilin',sk:'玉麒麟踏阵',col:'#7ff0b8',hit:'staff'},
   宋江:{t:'B',fx:'rain'},吴用:{t:'B',fx:'fan'},朱武:{t:'B',fx:'fan'},呼延灼:{t:'B',fx:'horses',hit:'staff'},花荣:{t:'B',fx:'arrows',hit:'arrow'},柴进:{t:'B',fx:'ward'},晁盖:{t:'B',fx:'pagoda'},
   李应:{t:'B',fx:'hawk',hit:'knife'},李俊:{t:'B',fx:'wave',hit:'wave'},张顺:{t:'B',fx:'wave2'},戴宗:{t:'B',fx:'speed'},石秀:{t:'B',fx:'leap',hit:'slash'},朱仝:{t:'B',fx:'guard'},索超:{t:'B',fx:'dash',hit:'axe'},

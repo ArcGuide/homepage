@@ -436,7 +436,7 @@ function doRest(k){if(k==='heal'){R.hp=Math.min(R.maxhp,R.hp+Math.round(R.maxhp*
   else if(k==='up')showDeck('操练哪一位？',c=>!c.up&&!def(c).unplayable,i=>{R.deck[i].up=1;sfx('win');nextStep();});
   else showDeck('请哪一位下山？',null,i=>{R.deck.splice(i,1);sfx('ui');nextStep();});}
 let SHOP=null,REW={left:0};
-function showShop(fresh){if(fresh!==false||!SHOP)SHOP={heroes:heroOffers(3).map(h=>({id:h.id,price:50+rnd(21)})),up:1,rm:1,bun:1};
+function showShop(fresh){if(fresh!==false||!SHOP)SHOP={heroes:heroOffers(5).map(h=>({id:h.id,price:50+rnd(21)})),up:1,rm:1,bun:1};
   const it=(k,ic,nm,ds,price)=>`<div class="col ${SHOP[k]?'':'sold'}"><div class="node shop" data-shop="${k}" style="width:170px;padding:14px 10px"><div class="ic">${ic}</div><b>${nm}</b><span>${ds}</span></div><div class="price">${price} 文</div></div>`;
   app.innerHTML=topBar()+`<div class="panel"><h2>朱贵酒店</h2><p>「客官打哪儿来？小店有酒有肉，也有消息。」</p><div class="row">${SHOP.heroes.map((h,i)=>`<div class="col ${h.sold?'sold':''}">${cardHTML({id:h.id},{cls:'buy',i})}<div class="price">${h.price} 文</div></div>`).join('')}
   ${it('up','练','操练','强化一张牌',60)}${it('rm','散','下山','去掉任意一张牌',50)}${it('bun','包','肉包子','回复 15 点生命',25)}</div><button class="btn" data-act="leave">结账赶路</button></div>`;}

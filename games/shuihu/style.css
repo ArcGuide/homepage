@@ -203,3 +203,9 @@ button{font-family:inherit;cursor:pointer}
 /* 敌人多时立绘按屏宽缩小，免得挤出边 */
 .foes{--gap:clamp(5px,calc(9vw / var(--n,2)),46px);gap:var(--gap)}
 .foe .pic{height:min(var(--fh),calc((96vw - (var(--n,2) - 1) * var(--gap)) / var(--n,2) / var(--ar-e)))}
+/* 圣诞改版：神牌、新状态、7 选 2 */
+.f-shen{border-color:#d9c36a;box-shadow:0 0 .8em rgba(160,220,255,.55)}.f-shen .fac{background:#3f7f9a}
+.st.iron{border-color:#aab4bc}.st.silk{border-color:#f2d27a}.st.purple{border-color:#c58bff}
+.sts .pbuf.bad{background:#2a1a3a;color:#ffb0a0;border-color:#c58bff}
+.row.seven{gap:10px}.panel .row.seven .card{font-size:min(.96vw,1.95vh)}
+.port .panel .row.seven .card{font-size:2.25vw}.port .row.seven{gap:6px}

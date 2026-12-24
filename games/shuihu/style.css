@@ -209,3 +209,5 @@ button{font-family:inherit;cursor:pointer}
 .sts .pbuf.bad{background:#2a1a3a;color:#ffb0a0;border-color:#c58bff}
 .row.seven{gap:10px}.panel .row.seven .card{font-size:min(.96vw,1.95vh)}
 .port .panel .row.seven .card{font-size:2.25vw}.port .row.seven{gap:6px}
+/* 回手的牌（张清连发、李逵鲍旭杀回）半透明 */
+.hand .card.ghost{opacity:.55}.hand .card.ghost:hover,.hand .card.ghost.sel,.preview .card.ghost{opacity:.85}

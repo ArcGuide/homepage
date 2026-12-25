@@ -90,7 +90,7 @@ function galleryHTML(){if(localInfo){const c=localInfo.cnt;return `<div class="g
 // ---- 标题 ----
 function showTitle(){B=null;setBg('cover');const s=load();
   app.innerHTML=`<div class="title"><h1>梁山聚义</h1><div class="sub">一百单八将 · 替天行道</div><button class="btn big" data-act="new">上梁山</button>${s&&s.deck?'<button class="btn big" data-act="cont">接着打</button>':''}<button class="btn" data-act="roster">一百单八将图鉴</button>${galleryHTML()}
-  <div class="rules">每回合有 9 点义气，抽 3 张牌（开局 5 张）。<b>没打出的牌留在手里</b>，最多 10 张；打出或被弃掉的牌进弃牌堆。牌堆抽空后会抽到<b>女娲</b>：打出它，失去 10×回数 的生命，把弃牌洗回牌堆。<br>标着「驻场」的好汉打出后留在场上持续生效。打赢一场，七位好汉里请两位上山。<b>结义</b>：同一回合里先打出过结义兄弟，这张牌少花 2 点义气。<br><b>铁甲</b>：每次受击少掉这么多点，整场都在。<b>金缕衣</b>：铁甲和护甲都没挡住时，免掉这一次伤害，减一层。<b>烈火</b>：打中后，两边的敌人各受一半伤害。<b>净水</b>：出手前清掉所有敌人的护甲和蓄力。<b>紫光</b>：每打一下加一层，多打「层数×层数」点，回合结束清零。<b>牺牲</b>：扣自己的生命。<br>山寨生命归零则前功尽弃，从头再来。</div></div></div>`;}
+  <div class="rules">每回合有 9 点义气，抽 3 张牌（开局 5 张）。<b>没打出的牌留在手里</b>，最多 10 张；打出或被弃掉的牌进弃牌堆。牌堆抽空后会抽到<b>女娲</b>：打出它，失去 10×回数 的生命，把弃牌洗回牌堆。<br>标着「驻场」的好汉打出后留在场上持续生效。打赢一场，五位好汉里请一位上山。<b>结义</b>：同一回合里先打出过结义兄弟，这张牌少花 2 点义气。<br><b>铁甲</b>：每次受击少掉这么多点，整场都在。<b>金缕衣</b>：铁甲和护甲都没挡住时，免掉这一次伤害，减一层。<b>烈火</b>：打中后，两边的敌人各受一半伤害。<b>净水</b>：出手前清掉所有敌人的护甲和蓄力。<b>紫光</b>：每打一下加一层，多打「层数×层数」点，回合结束清零。<b>牺牲</b>：扣自己的生命。<br>山寨生命归零则前功尽弃，从头再来。</div></div></div>`;}
 
 // ---- 路线 ----
 function showMap(){B=null;const a=ACTS[R.act];setBg(a.bg);R.intro=R.intro||{};save();

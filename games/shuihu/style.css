@@ -140,7 +140,7 @@ button{font-family:inherit;cursor:pointer}
 #tip{position:fixed;z-index:60;max-width:300px;padding:8px 12px;background:rgba(14,10,7,.96);color:#f1e6cf;border:1px solid #c9a13b;border-radius:8px;font-size:14px;line-height:1.6;pointer-events:none;opacity:0;transition:opacity .08s;box-shadow:0 6px 18px #000;left:-999px;top:0}
 #tip.on{opacity:1}
 [data-tip]{cursor:help}.card [data-tip]{cursor:inherit}
-.panel.story p{font-size:18px;line-height:2;max-width:700px;text-align:left;text-indent:2em;padding:16px 26px}.outro{color:#f2d27a}
+.panel.story p{font-size:18px;line-height:2;max-width:700px;text-align:left;text-indent:2em;padding:16px 26px}.outro{color:#f2d27a}.panel.story h3.stg{margin:6px 0 0;color:#f2d27a;letter-spacing:.2em;font-weight:normal}
 .card .ds.lg{font-size:.86em;line-height:1.3}.card .ds.xl{font-size:.76em;line-height:1.25}
 .choice{flex:1;display:flex;flex-direction:column;gap:18px;justify-content:center;max-width:640px}.choice .btn{white-space:normal;line-height:1.6;letter-spacing:1px;font-size:18px;padding:18px 24px}
 .tok{position:relative}.tok b{position:absolute;left:0;right:0;bottom:0;text-align:center;background:rgba(0,0,0,.68);color:#f2d27a;font:bold 12px/15px sans-serif}.tok.trap{border-style:dashed;border-color:#8fc48f}

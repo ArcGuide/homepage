@@ -157,7 +157,7 @@ function die(e){const ei=B.enemies.indexOf(e);e.hp=0;e.dead=true;e.killer=B.cur;
   if(r){e.dead=false;e.hp=Math.ceil(e.maxhp/2);e.poison=0;e.stun=0;fxAt(ei,'被'+r.name+'救起','r','buff');}}
 // 掉血（任何来源）：过血线给金缕衣 / 免疫，低血时的一次性金缕衣，死了看有没有人救
 function lose(e,n){if(e.dead||n<=0)return;const before=e.hp,ei=B.enemies.indexOf(e);e.hp-=n;if(e.hp<=0){die(e);return;}
-  const st=TR(e).step;if(st){const k=Math.floor((e.maxhp-e.hp)/st.n)-Math.floor((e.maxhp-before)/st.n);if(k>0&&(!st.floor||e.hp>=st.floor)){if(st.silk){e.silk+=st.silk*k;fxAt(ei,'金缕衣 +'+st.silk*k,'r','buff');}if(st.immune){e.immune=2;e.stun=0;e.turncoat=0;e.pacify=0;fxAt(ei,'免疫一回合','r','buff');}}}
+  const st=TR(e).step;if(st){const lv=Math.floor((e.maxhp-e.hp)/st.n),k=lv-(e.stepLv||0);if(k>0)e.stepLv=lv;if(k>0&&(!st.floor||e.hp>=st.floor)){if(st.silk){e.silk+=st.silk*k;fxAt(ei,'金缕衣 +'+st.silk*k,'r','buff');}if(st.immune){e.immune=2;e.stun=0;e.turncoat=0;e.pacify=0;fxAt(ei,'免疫一回合','r','buff');}}}
   {const cl=TR(e).call;if(cl&&!e.called&&e.hp<e.maxhp/2){e.called=1;let k=0;for(let i=0;i<cl.n&&alive().length<5;i++){B.enemies.push(mkFoe(cl.id));k++;}if(k)fxAt(ei,'援兵到！','r','buff');}}
   for(const l of TR(e).low||[])if(l.k==='silk'&&e.hp<l.hp&&!e.lowDone[l.hp]){e.lowDone[l.hp]=1;e.silk+=l.n;fxAt(ei,'金缕衣 +'+l.n,'r','buff');}else if(l.k==='immune'&&e.hp<l.hp&&!e.lowDone['i'+l.hp]){e.lowDone['i'+l.hp]=1;e.immune=2;e.stun=0;e.turncoat=0;e.pacify=0;fxAt(ei,'免疫一回合','r','buff');}}
 const butN=f=>{const l=alive().filter(e=>!e.d.boss).map(e=>e.hp);return l.length?(f.mode==='max'?Math.max(...l):Math.min(...l)):0;};

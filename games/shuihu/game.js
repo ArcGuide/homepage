@@ -157,7 +157,8 @@ function die(e){const ei=B.enemies.indexOf(e);e.hp=0;e.dead=true;e.killer=B.cur;
 function lose(e,n){if(e.dead||n<=0)return;const before=e.hp,ei=B.enemies.indexOf(e);e.hp-=n;if(e.hp<=0){die(e);return;}
   const st=TR(e).step;if(st){const k=Math.floor((e.maxhp-e.hp)/st.n)-Math.floor((e.maxhp-before)/st.n);if(k>0&&(!st.floor||e.hp>=st.floor)){if(st.silk){e.silk+=st.silk*k;fxAt(ei,'金缕衣 +'+st.silk*k,'r','buff');}if(st.immune){e.immune=2;e.stun=0;e.turncoat=0;e.pacify=0;fxAt(ei,'免疫一回合','r','buff');}}}
   {const cl=TR(e).call;if(cl&&!e.called&&e.hp<e.maxhp/2){e.called=1;let k=0;for(let i=0;i<cl.n&&alive().length<5;i++){B.enemies.push(mkFoe(cl.id));k++;}if(k)fxAt(ei,'援兵到！','r','buff');}}
-  for(const l of TR(e).low||[])if(l.k==='silk'&&e.hp<l.hp&&!e.lowDone[l.hp]){e.lowDone[l.hp]=1;e.silk+=l.n;fxAt(ei,'金缕衣 +'+l.n,'r','buff');}}
+  for(const l of TR(e).low||[])if(l.k==='silk'&&e.hp<l.hp&&!e.lowDone[l.hp]){e.lowDone[l.hp]=1;e.silk+=l.n;fxAt(ei,'金缕衣 +'+l.n,'r','buff');}else if(l.k==='immune'&&e.hp<l.hp&&!e.lowDone['i'+l.hp]){e.lowDone['i'+l.hp]=1;e.immune=2;e.stun=0;e.turncoat=0;e.pacify=0;fxAt(ei,'免疫一回合','r','buff');}}
+const butN=f=>{const l=alive().filter(e=>!e.d.boss).map(e=>e.hp);return l.length?(f.mode==='max'?Math.max(...l):Math.min(...l)):0;};
 function sacrifice(n){R.hp-=n;B.sac+=n;fxAt('me','牺牲 -'+n,'r','hurt');}
 // 烈火 / 净水 / 紫光 / 铁甲 / 金缕衣 的小特效
 const ELEM={fire:['火','#ff7a2e','red'],water:['水','#6fd3ff',''],purple:['紫','#c58bff',''],iron:['铁','#b9c4cc',''],silk:['缕','#ffe27a','gold']};
@@ -250,6 +251,7 @@ function execFx(f,ctx){const c=ctx.card,cd=def(c);B.hk=FX?FX.hitKind(c.id):null;
   else if(f.t==='nextEnergy')B.nextEnergy+=f.n;
   else if(f.t==='overload'){B.nextEnergy-=f.n;fxAt('me','下回合义气 -'+f.n,'r');}
   else if(f.t==='sac'||f.t==='selfdmg')sacrifice(f.n);
+  else if(f.t==='butcher'){const v=butN(f);if(!v)fxAt('me','无人可斩','g');else{for(const t of alive().filter(e=>!e.d.boss&&e.hp<=v)){const ti=B.enemies.indexOf(t);if(shielded(t,'other')){fxAt(ti,'斩不动','r');continue;}die(t);fxAt(ti,'斩！','','slash');}sacrifice(f.half?Math.ceil(v/2):v);}}
   else if(f.t==='iron'){B.iron+=f.n;fxAt('me','铁甲 +'+f.n,'g','shield');elemFx('me','iron');sfx('blk');}
   else if(f.t==='silk'){B.silk+=f.n;fxAt('me','金缕衣 +'+f.n,'g','shield');elemFx('me','silk');sfx('blk');}
   else if(f.t==='healSac'){const h=Math.min(B.sac,R.maxhp-R.hp);R.hp+=h;B.sac=0;fxAt('me',h?'+'+h:'没有牺牲过','g','spark');}
@@ -313,7 +315,7 @@ function discover(pool){const ok=h=>pool==='任意'||(pool==='天罡'?h.id<=36:p
   const take=id=>{if(B&&B.hand.length<10)B.hand.push({id,temp:1});};if(window.__fast||!three.length){if(three.length)take(three[0].id);return Promise.resolve();}
   return new Promise(res=>{modal.innerHTML=`<h3>挑一位好汉加入手牌（临时牌，用完就消失）</h3><div class="grid">${three.map(h=>cardHTML({id:h.id})).join('')}</div>`;modal.classList.remove('hide');
     modal.onclick=e=>{const el=e.target.closest('.card');if(!el)return;modal.classList.add('hide');take(+el.dataset.id);sfx('win');res();};});}
-function openChoice(i,ch){const c=B.hand[i];modal.innerHTML=`<h3>${def(c).name} · 抉择</h3><div class="choice">${ch.txt.map((t,k)=>`<button class="btn big" data-opt="${k}">${t}</button>`).join('')}</div><button class="btn" data-act="close">再想想</button>`;modal.classList.remove('hide');
+function openChoice(i,ch){const c=B.hand[i];modal.innerHTML=`<h3>${def(c).name} · 抉择</h3><div class="choice">${ch.txt.map((t,k)=>`<button class="btn big" data-opt="${k}">${t}${ch.opts[k][0].t==='butcher'?'<br>现在：'+(butN(ch.opts[k][0])?'生命 '+butN(ch.opts[k][0])+'，牺牲 '+(ch.opts[k][0].half?Math.ceil(butN(ch.opts[k][0])/2):butN(ch.opts[k][0])):'无人可斩'):''}</button>`).join('')}</div><button class="btn" data-act="close">再想想</button>`;modal.classList.remove('hide');
   modal.onclick=e=>{if(e.target.closest('[data-act=close]')){modal.classList.add('hide');return;}const b=e.target.closest('[data-opt]');if(!b)return;modal.classList.add('hide');B.opt=+b.dataset.opt;
     if(needsTargetFx(activeFx(c,B.opt))){B.sel=i;render();}else play(i,null,B.opt);};}
 async function play(i,target,opt,free){const c=B.hand[i];if(!c)return;const cd=def(c),cost=free?0:costOf(c),counts=!c.wine&&!c.nuwa,lim=cardLimit();if((B.busy&&!free)||B.over||cd.unplayable||cost>B.energy||(lim&&counts&&!free&&B.cards>=lim))return;B.busy=true;sfx('card');

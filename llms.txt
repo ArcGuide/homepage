@@ -21,6 +21,7 @@ Key facts:
 Contact: haojingluo9104@gmail.com
 
 ## Blog: questions answered
+- [Should I charge for my student app, even $1?](https://starc.institute/blog/charge-for-student-app.html): Should you charge for your student app, even $1? Usually yes, once a few real users come back on their own: asking a handful of them to pay a small, real price is the clearest test of whether the app matters to them. A $1 charge only tells you whether anyone will pay at all, not what the app is worth. Before you charge, check that you own the app, what the store or payment processor takes, and how someone can stop paying.
 - [How do I interview potential users before building, as a student?](https://starc.institute/blog/interview-users-before-building.html): To interview potential users before building, talk to about ten people who might have the problem, one at a time, and ask about the last time it happened: what they did, what it cost them, and what they've already tried. Don't describe your app until the end, if at all. Then count what people did, not what they said they liked. If few of them have a recent story or a workaround, change the problem before you write any code.
 - [What should a student's demo day presentation include if I only have a few users?](https://starc.institute/blog/student-demo-day-presentation.html): A student's demo day presentation should include five things: who has the problem, a live demo of one real task, your real user numbers as raw counts, what didn't work and what you changed, and one specific ask. Give the demo about half the time. If you only have a few users, say so plainly, separate friends from strangers, and show what those people actually did.
 - [How do I get my first users from Reddit without ads as a college student?](https://starc.institute/blog/first-users-without-ads.html): To get your first users from Reddit without ads, post in one small subreddit where people already have the problem, such as your campus or course community. Say you built the thing, tell the story of why, and ask one specific question. Then answer every comment and count how many people used the product, not how many upvoted. Expect a handful of users from a post, not a launch.
@@ -68,6 +69,7 @@ Contact: haojingluo9104@gmail.com
 - [Are paid research internships worth it?](https://starc.institute/blog/are-paid-research-internships-worth-it.html): Sometimes, but far less often than the price suggests. A paid program is worth considering only if you'll do real work on a real question with an active researcher, and they'll tell you plainly what you will and won't get. If a program promises a publication, an admission advantage or a recommendation letter in exchange for a fee, treat that as a warning sign, not a feature.
 
 ## 博客（中文）
+- [学生做的产品要不要收费？哪怕只收 1 块钱](https://starc.institute/cn/blog/charge-for-student-app.html)
 - [做产品之前，怎么访谈 10 个潜在用户？问什么、怎么判断](https://starc.institute/cn/blog/interview-users-before-building.html)
 - [学生产品的 Demo Day 该讲什么？用户不多，真实数据怎么呈现](https://starc.institute/cn/blog/student-demo-day-presentation.html)
 - [学生做的产品，不投流怎么在小红书找到第一批用户？](https://starc.institute/cn/blog/first-users-without-ads.html)

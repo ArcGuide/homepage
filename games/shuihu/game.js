@@ -276,6 +276,7 @@ function execFx(f,ctx){const c=ctx.card,cd=def(c);B.hk=FX?FX.hitKind(c.id):null;
   else if(f.t==='dblBlock'){B.block*=2;fxAt('me','护甲翻倍','g','shield');sfx('blk');}
   else if(f.t==='cleanse'){if(B.vuln||B.weak)fxAt('me','解除','g','spark');B.vuln=0;B.weak=0;}
   else if(f.t==='recruit'){for(let k=0;k<f.n;k++)if(B.hand.length<10)B.hand.push({id:109,temp:1});}
+  else if(f.t==='clone'){if(!c.noclone){let k=0;for(let i=0;i<f.n&&B.hand.length<10;i++){B.hand.push({id:c.id,up:c.up,temp:1,zero:1,noclone:1});k++;}fxAt('me',k?'分身 '+k+' 张':'手牌满了','g','spark');}}
   else if(f.t==='copy'){if(B.last&&B.hand.length<10){B.hand.push({id:B.last.id,up:B.last.up,temp:1,zero:f.free?1:0});fxAt('me','复制 '+def(B.last).name,'g','spark');}}
   else if(f.t==='discard')tossCards(f.n,ctx,f.discDmg);
   else if(f.t==='wine'){const w=f.n*(f.perPlayed?B.count:1);let got=0;for(let k=0;k<w;k++)if(B.hand.length<10){B.hand.push({id:114,temp:1,wine:1});got++;}if(got)fxAt('me','上酒 '+got+' 碗','g','spark');}

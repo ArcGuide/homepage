@@ -2,7 +2,7 @@
 // 关卡、回目故事与奇遇（手写）。敌人用 db/enemies.csv 里的编号。
 (function(){
 const ACTS=[
- {name:'第一回 · 梁山泊好汉劫法场',slot:0,hint:'硬闯法场。敌人不多，但一上来就得动手。',bg:'bg_jz',normal:[[14,14],[14,15],[15,15]],elite:[[16,14]],boss:[17],
+ {name:'第一回 · 梁山泊好汉劫法场',slot:0,hint:'硬闯法场。敌人不多，但一上来就得动手。',bg:'bg_jz',normal:[[14,14],[14,15],[15,15]],elite:[[16,14],[92,15]],boss:[17],
   art:'a riverside Chinese city with a tall wine tower by a wide river, an execution ground crossroads crowded with soldiers, grey morning sky',
   intro:'宋江在浔阳楼上醉后题了反诗，被通判黄文炳告发，与戴宗一同押赴江州市曹问斩。午时三刻将到，十字路口忽然来了几伙使枪棒的、挑担的、赶车的——梁山泊的人到了。',
   outro:'黄文炳被活捉上了白龙庙。宋江叹道：「我自与他无冤无仇，只是此人心肠太毒。」江州一把火，众好汉拥着宋江，上了梁山。'},
@@ -10,7 +10,7 @@ const ACTS=[
   art:'a fortified Chinese manor village on a hill surrounded by confusing winding forest paths and white poplar trees, watchtowers and banners, dusk',
   intro:'时迁在祝家店偷了一只报晓鸡，惹出一场大祸。祝家庄扬言要「填平水泊擒晁盖，踏破梁山捉宋江」。庄前盘陀路，白杨树下才是活路——走错一步，便是埋伏。',
   outro:'孙立带人诈降，里应外合，祝家庄终于破了。扈家庄的一丈青，也随林冲上了山。'},
- {name:'第三回 · 高唐州',slot:2,hint:'高廉会妖法，专让你露破绽、手发软。',bg:'bg_gt',normal:[[19,19],[19,20],[20,20]],elite:[[21,19]],boss:[8],
+ {name:'第三回 · 高唐州',slot:2,hint:'高廉会妖法，专让你露破绽、手发软。',bg:'bg_gt',normal:[[19,19],[19,20],[20,20]],elite:[[21,19],[93,20]],boss:[8],
   art:'a walled Chinese prefecture city under a dark unnatural sky, black wind and swirling sand, ghostly beast shapes in the clouds above the gate',
   intro:'柴进的叔叔被高唐州知府高廉的妻舅殷天锡活活气死，李逵一顿拳脚打死了殷天锡，柴进却被下在枯井里。高廉会使妖法，手下三百飞天神兵，刀枪不入。',
   outro:'公孙胜破了高廉的妖法，李逵下到井底，把柴进背了上来。'},
@@ -18,7 +18,7 @@ const ACTS=[
   art:'a northern Chinese fortress town on a snowy plain surrounded by five camps with palisades and pit traps, cold moonlight',
   intro:'段景住盗来的照夜玉狮子马，被曾头市夺了去。晁天王亲自下山，面上中了史文恭一支药箭，回山便去了。遗言只有一句：捉得史文恭者，便为梁山泊主。',
   outro:'史文恭骑着千里马也没能逃出去。聚义厅改作忠义堂，晁天王灵前，一百单八人重新排了座次。'},
- {name:'第五回 · 两赢童贯，三败高俅',slot:4,hint:'大军压境，连环马和官兵一波接一波。',bg:'bg2',normal:[[5,5],[5,6],[7,5]],elite:[[27],[28,5],[7,7]],boss:[9],
+ {name:'第五回 · 两赢童贯，三败高俅',slot:4,hint:'大军压境，连环马和官兵一波接一波。',bg:'bg2',normal:[[5,5],[5,6],[7,5]],elite:[[27],[28,5],[94,5]],boss:[9],
   art:'a vast marsh lake with reeds and wooden warships, imperial army camp with red banners on the far shore, a mountain fortress in the distance, morning mist',
   intro:'朝廷终于坐不住了。枢密使童贯点起十万大军，太尉高俅调来十节度使、一千五百只海鳅大船，水陆并进，直逼梁山泊。',
   outro:'海鳅船沉在了水泊里，高太尉被张顺从水里揪上了岸。宋江亲解其缚，设宴压惊——他心里想的，始终是招安。'},

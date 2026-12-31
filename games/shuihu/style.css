@@ -225,3 +225,13 @@ button{font-family:inherit;cursor:pointer}
 .foe.imm .pic{border-style:dashed;border-color:#cfdcf2;box-shadow:0 0 26px rgba(205,225,255,.7)}
 .foe.imm .pic::after{opacity:1;background:radial-gradient(ellipse at 30% 35%,rgba(240,246,255,.45),rgba(240,246,255,0) 55%),radial-gradient(ellipse at 72% 68%,rgba(225,236,255,.45),rgba(225,236,255,0) 55%),rgba(225,235,250,.12);background-size:160% 160%;animation:immFog 4s ease-in-out infinite alternate}
 @keyframes immFog{from{background-position:0% 0%,100% 100%,0 0}to{background-position:60% 40%,30% 50%,0 0}}
+
+/* 敌人图鉴 */
+#modal h4.dexh{margin:14px 0 6px;color:#e8d5a3;font-size:15px;letter-spacing:1px}
+.tile.foe-t.tb{border-color:#a3271c}.tile.foe-t.te{border-color:#b8860b}
+.foeCard{display:flex;gap:14px;width:min(560px,86vw);background:#efe2c4;color:#2a2018;border:3px solid #7a6238;border-radius:8px;padding:12px;text-align:left}
+.foeCard .pic{flex:0 0 160px}.foeCard .pic img{width:100%;border-radius:5px;display:block}
+.foeCard h4{margin:0 0 6px;font-size:20px}.foeCard h4 span{font-size:12px;font-weight:normal;color:#7a5a2a;margin-left:8px}
+.foeCard p{margin:0 0 8px;font-size:13px;line-height:1.6}.foeCard p.mv{border-top:1px solid #b9a67c;padding-top:6px}
+.port .foeCard{flex-direction:column}.port .foeCard .pic{flex:none;width:45%;margin:0 auto}
+#modal .dex{flex:1;overflow:auto;width:100%;display:flex;flex-direction:column;align-items:center}#modal .dex .grid{flex:none;overflow:visible}

@@ -48,7 +48,7 @@ function startDeck(){const hits=id=>CARDS[id].fx.some(f=>f.t==='dmg'&&!passive(f
 const def=c=>CARDS[c.id],fxOf=c=>c.up?def(c).up:def(c).fx;
 function cardHTML(c,o){o=o||{};const d=def(c),cost=d.cost==='X'?'X':o.battle?costOf(c):Math.max(0,d.cost-(c.cut||0)),cheap=cost<d.cost,txt=c.up?d.descUp:d.desc,po=POSTS[POST[d.id]],tl=txt.length+(po?31:0),now=o.battle&&B&&!B.over?cardNow(c):null,hot=now&&now.hot&&!d.unplayable&&costOf(c)<=B.energy;
   return `<div class="card f-${d.fac} ${o.cls||''} ${hot?'hot':''} ${o.battle&&(c.eph||c.re)?'ghost':''} ${c.temp&&!c.wine&&!c.nuwa?'mist':''}" style="${o.style||''}" data-i="${o.i==null?'':o.i}" data-id="${c.id}"><div class="art">${imgTag('liangshan',c.id)}</div><div class="cost ${cheap?'cheap':''}" data-tip="${d.unplayable?'这张牌打不出去':cheap?'有减费生效（结义、驻场好汉或这张牌自己的条件）':'打出这张牌要花的义气'}">${d.unplayable?'✕':cost}</div><div class="fac" data-tip="阵营：${FAC[d.fac]}。有些好汉会因同阵营的人先出手而变强">${FAC[d.fac]}</div>${now&&now.dm?`<div class="now ${now.dm.cls}" data-tip="现在打出去：${now.dm.sum?"几下合计 ":now.dm.tms>1?now.dm.tms+" 下，每下 ":""}${now.dm.lo===now.dm.hi?now.dm.hi:now.dm.lo+" 到 "+now.dm.hi} 点${now.dm.lo===now.dm.hi?"":"（看打哪个敌人）"}。已算上蓄力、状态和敌人的破绽，护甲另算。">⚔ ${now.dm.txt}</div>`:""}<div class="no">${d.id<=108?p3(d.id):''}</div><div class="nm"><span class="nick">${d.nick}</span>${d.name}${c.up?'<b>＋</b>':''}</div><div class="ds ${tl>78?'xxl':tl>52?'xl':tl>36?'lg':''}">${po?`<div class="pl ${o.battle&&B&&B.postSeen&&B.postSeen[POST[d.id]]?'on':''}" data-tip="职务 · ${po.n}（${po.who.split(' ').length} 人：${po.who.replace(/ /g,'、')}）。${po.tip}"><b>${po.n}</b>${po.s}</div>`:''}${txt}</div>${d.bond.length?`<div class="bd ${cheap?'on':''}" data-tip="结义：同一回合里先打出过其中任何一位，这张牌少花 2 点义气">结义 ${d.bond.map(b=>CARDS[b].name).join('·')}</div>`:''}</div>`;}
-function topBar(extra){const a=ACTS[R.act];return `<div class="top"><span class="ttl">${a.name}</span><span class="sp"></span>${extra||''}${R.boon?`<span class="gd" data-tip="第七回起每赢一场，众好汉的伤害 +5%">伤害 +${5*R.boon}%</span>`:''}<span class="hp">山寨 ${R.hp} / ${R.maxhp}</span><span class="gd">${R.gold} 文</span><button class="btn" data-act="deck">山寨名册（${R.deck.length}）</button><button class="btn" data-act="roster">图鉴</button></div>`;}
+function topBar(extra){const a=ACTS[R.act];return `<div class="top"><span class="ttl">${a.name}</span><span class="sp"></span>${extra||''}${R.boon?`<span class="gd" data-tip="第七回起每赢一场，众好汉的伤害 +5%">伤害 +${5*R.boon}%</span>`:''}<span class="hp">山寨 ${R.hp} / ${R.maxhp}</span><span class="gd">${R.gold} 文</span><button class="btn" data-act="deck">山寨名册（${R.deck.length}）</button><button class="btn" data-act="roster">图鉴</button><button class="btn" data-act="foes">敌人</button></div>`;}
 function setBg(name){app.dataset.bg=name;app.style.backgroundImage=`url(${LOCAL['scene/'+name]||ART.scene+name+'.jpg'})`;}
 const owned=()=>new Set(R.deck.map(c=>c.id));
 // 来投的好汉：第一位尽量是山上某位好汉的结义兄弟（引荐），其余随机
@@ -64,6 +64,17 @@ function showDeck(title,filter,cb){const list=R.deck.map((c,i)=>({c,i})).filter(
 function showRoster(){const have=R?owned():new Set();
   modal.innerHTML=`<h3>一百单八将　已到 ${ROSTER.filter(r=>r.ready).length} 位</h3><div class="grid roster">${ROSTER.map(r=>`<div class="tile ${r.ready?'':'wait'} ${have.has(r.id)?'have':''}" data-id="${r.id}"><div class="pic">${r.ready?imgTag('liangshan',r.id):''}</div><div class="n">${p3(r.id)} ${r.star}</div><div class="nk">${r.nick}</div><div class="nm2">${r.name}</div></div>`).join('')}</div><div id="rosterCard"></div><button class="btn" data-act="close">合上</button>`;
   modal.classList.remove('hide');modal.onclick=e=>{if(e.target.closest('[data-act=close]')){modal.classList.add('hide');return;}const t=e.target.closest('.tile'),box=modal.querySelector('#rosterCard');if(t&&CARDS[+t.dataset.id]){box.innerHTML=cardHTML({id:+t.dataset.id},{cls:'big'});box.classList.add('on');}else if(box){box.classList.remove('on');box.innerHTML='';}};}
+
+// ---- 敌人图鉴：按回目列出所有对手 ----
+function foeCardHTML(e){const mv=m=>m.k==='atk'?`攻击 ${m.n}${m.times?' × '+m.times:''}`:m.k==='blk'?`防守，护甲 +${m.n}`:m.k==='buff'?`蓄力，之后每下多打 ${m.n}`:`${m.atk?'攻击 '+m.atk+'，并':''}让你${m.s==='vuln'?'露出破绽':m.s==='weak'?'虚弱':'中蒙汗药'} ${m.n} 回合`;
+  const tr=[];if(e.tr.iron)tr.push(`<b>铁甲 ${e.tr.iron}</b>：每次受击少掉 ${e.tr.iron} 点。`);if(e.tr.silk)tr.push(`<b>金缕衣 ${e.tr.silk}</b>：开场带 ${e.tr.silk} 层，每层免掉一次伤害。`);for(const t of e.tips)tr.push(`<b>${t.c}</b> ${t.t}`);
+  if(e.alts)tr.push('每次出场随机带下面一种：'+e.alts.map(a=>a.tips.map(t=>t.t).join('')).join(' ／ '));
+  return `<div class="foeCard"><div class="pic">${imgTag('enemy',e.id)}</div><div class="tx"><h4>${e.name}<span>${e.boss?'首领':e.elite?'劲敌':'小兵'}　生命 ${e.hp[0]===e.hp[1]?e.hp[0]:e.hp[0]+'–'+e.hp[1]}</span></h4>${tr.length?'<p>'+tr.join('<br>')+'</p>':'<p>没有特别的本事。</p>'}<p class="mv"><b>招式</b>（${e.boss?'按顺序':'从随机一招开始'}轮着出）：<br>${e.moves.map(mv).join('　→　')}</p></div></div>`;}
+function showFoes(){const done=new Set(),secs=[];for(const a of ACTS){const ids=[];const add=id=>{if(!ENEMIES[id]||done.has(id))return;done.add(id);ids.push(id);const t=ENEMIES[id].tr;if(t.call)add(t.call.id);if(t.revive)add(t.revive.id);};
+    for(const g of [].concat(a.normal||[],a.elite||[],[a.boss||[]],(a.stages||[]).map(s=>s.foes)))g.forEach(add);if(ids.length)secs.push([a.name,ids]);}
+  const rest=Object.keys(ENEMIES).map(Number).filter(id=>!done.has(id));if(rest.length)secs.push(['其他',rest]);
+  modal.innerHTML=`<h3>敌人图鉴　共 ${Object.keys(ENEMIES).length} 个</h3><div class="dex">${secs.map(([n,ids])=>`<h4 class="dexh">${n}</h4><div class="grid roster">${ids.map(id=>{const e=ENEMIES[id];return `<div class="tile foe-t ${e.boss?'tb':e.elite?'te':''}" data-id="${id}"><div class="pic">${imgTag('enemy',id)}</div><div class="nk">${e.boss?'首领':e.elite?'劲敌':'小兵'}</div><div class="nm2">${e.name}</div></div>`;}).join('')}</div>`).join('')}</div><div id="rosterCard"></div><button class="btn" data-act="close">合上</button>`;
+  modal.classList.remove('hide');modal.onclick=e=>{if(e.target.closest('[data-act=close]')){modal.classList.add('hide');return;}const t=e.target.closest('.tile'),box=modal.querySelector('#rosterCard');if(t&&ENEMIES[+t.dataset.id]){box.innerHTML=foeCardHTML(ENEMIES[+t.dataset.id]);box.classList.add('on');}else if(box){box.classList.remove('on');box.innerHTML='';}};}
 
 // ---- 本地图库 ----
 // 选一个文件夹，里面按 liangshan/001.png、enemy/001.png、scene/bg1.jpg、icon/atk.png 命名（文件夹名也可以写 梁山、敌人、场景、图标；
@@ -90,8 +101,8 @@ function galleryHTML(){if(localInfo){const c=localInfo.cnt;return `<div class="g
 
 // ---- 标题 ----
 function showTitle(){B=null;setBg('cover');const s=load();
-  app.innerHTML=`<div class="title"><h1>梁山聚义</h1><div class="sub">一百单八将 · 替天行道</div><button class="btn big" data-act="new">上梁山</button>${s&&s.deck?'<button class="btn big" data-act="cont">接着打</button>':''}<button class="btn" data-act="roster">一百单八将图鉴</button>${galleryHTML()}
-  <div class="rules">每回合有 9 点义气，抽 3 张牌（开局 5 张）。<b>没打出的牌留在手里</b>，最多 10 张；打出或被弃掉的牌进弃牌堆。牌堆抽空后会抽到<b>女娲</b>：打出它，失去 10×回数 的生命，把弃牌洗回牌堆。<br>标着「驻场」的好汉打出后留在场上持续生效。打赢一场，五位好汉里请一位上山。<b>结义</b>：同一回合里先打出过结义兄弟，这张牌少花 2 点义气。<br><b>铁甲</b>：每次受击少掉这么多点，整场都在。<b>金缕衣</b>：铁甲和护甲都没挡住时，免掉这一次伤害，减一层。<b>烈火</b>：打中后，两边的敌人各受一半伤害。<b>净水</b>：出手前清掉所有敌人的护甲和蓄力。<b>紫光</b>：每打一下加一层，多打「层数×层数」点，回合结束清零。<b>牺牲</b>：扣自己的生命。<br>山寨生命归零则前功尽弃，从头再来。</div></div></div>`;}
+  app.innerHTML=`<div class="title"><h1>梁山聚义</h1><div class="sub">一百单八将 · 替天行道</div><button class="btn big" data-act="new">上梁山</button>${s&&s.deck?'<button class="btn big" data-act="cont">接着打</button>':''}<button class="btn" data-act="roster">一百单八将图鉴</button><button class="btn" data-act="foes">敌人图鉴</button>${galleryHTML()}
+  <div class="rules">每回合有 9 点义气，抽 3 张牌（开局 5 张）。<b>没打出的牌留在手里</b>，最多 10 张；打出或被弃掉的牌进弃牌堆。牌堆抽空后会抽到<b>女娲</b>：打出它，失去 10×回数 的生命，把弃牌洗回牌堆。<br>标着「驻场」的好汉打出后留在场上持续生效。打赢一场，五位好汉里请一位上山。<b>结义</b>：同一回合里先打出过结义兄弟，这张牌少花 2 点义气。<br><b>铁甲</b>：每次受击少掉这么多点，整场都在。<b>金缕衣</b>：铁甲和护甲都没挡住时，免掉这一次伤害，减一层。<b>烈火</b>：打中后，两边的敌人各受一半伤害。<b>净水</b>：出手前清掉所有敌人的护甲和蓄力。<b>紫光</b>：每打一下加一层，多打「层数×层数」点，回合结束清零。<b>牺牲</b>：扣自己的生命。<br>山寨生命归零，就退回这一回的开头重打：生命回满，钱和名册不变。</div></div></div>`;}
 
 // ---- 路线 ----
 function showMap(){B=null;const a=ACTS[R.act];setBg(a.bg);R.intro=R.intro||{};save();
@@ -438,8 +449,9 @@ function showReward(){const st=B.kind==='stage'?ACTS[R.act].stages[B.stage]:null
   for(const e of B.enemies)if(JOIN[e.id]&&!e.freed&&!owned().has(JOIN[e.id])){R.deck.push({id:JOIN[e.id]});extra+=`<br><b>${CARDS[JOIN[e.id]].name}</b>被打服了，归顺上山。`;}
   const offers=heroOffers(5);B=null;REW={left:Math.min(1,offers.length)};
   app.innerHTML=topBar()+`<div class="panel wide"><h2>得胜</h2><p>缴获 ${g} 文钱。${extra}${offers.length?`<br>有好汉闻名来投，五位里请一位上山：`:'<br>名册上的好汉都已到齐。'}</p><div class="row">${offers.map(h=>cardHTML({id:h.id},{cls:'offer'})).join('')}</div><button class="btn" data-act="skip">${offers.length?'不请了，继续赶路':'继续赶路'}</button></div>`;}
-function showLose(){sfx('lose');clearSave();const n=R.deck.filter(c=>def(c).fac!=='lou'&&def(c).fac!=='fei').length;B=null;
-  app.innerHTML=`<div class="panel"><h2>山寨失守</h2><p>${ACTS[R.act].name}，梁山泊的杏黄旗倒了。<br>这一趟聚起了 ${n} 位好汉，打了 ${R.fights} 仗。</p><button class="btn big" data-act="title">重整旗鼓</button></div>`;}
+// 山寨失守：不散伙，退回这一回的开头，满血重打。第七、八回里这一回攒下的生命上限和伤害加成退回去；钱和名册不动
+function showLose(){sfx('lose');const a=ACTS[R.act],n=a.stages?stageNo():0;B=null;if(n){R.maxhp-=10*n;R.boon=Math.max(0,(R.boon||0)-n);}R.hp=R.maxhp;R.step=0;R.eliteSeen=[];R.steps=genSteps(a);R.falls=(R.falls||0)+1;save();
+  app.innerHTML=`<div class="panel"><h2>山寨失守</h2><p>${a.name}，梁山泊的杏黄旗倒了。<br>众好汉且战且退，回到这一回的开头，重整旗鼓。<br>山寨生命回满（${R.maxhp}）。${n?`这一回攒下的生命上限和伤害加成退了回去（现在伤害 +${5*(R.boon||0)}%）。`:''}钱和名册都还在。</p><button class="btn big" data-act="retry">再打这一回</button></div>`;}
 function showWin(){sfx('win');clearSave();setBg('cover');const n=R.deck.filter(c=>def(c).fac!=='lou'&&def(c).fac!=='fei').length;
   const end=ACTS[R.act].ending;
   app.innerHTML=`<div class="panel ${end?'story':''}"><h2>${end?'天下为公':'替天行道'}</h2><p>${end?end+'<br><br>':(/征辽/.test(ACTS[R.act].name)?'大辽递了降表，一百单八人一个不少。':'方腊已平。')}聚义厅前，${n} 位好汉把酒言欢，杏黄旗在水泊上空猎猎作响。<br>打了 ${R.fights} 仗，山寨尚余 ${R.hp} 点生命。</p><div class="row">${R.deck.filter(c=>def(c).fac!=='lou'&&def(c).fac!=='fei').slice(0,8).map(c=>cardHTML(c)).join('')}</div><button class="btn big" data-act="title">再聚一回</button></div>`;}
@@ -485,7 +497,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 // ---- 输入 ----
 app.addEventListener('click',e=>{if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(x){}}
   const t=e.target,a=t.closest('[data-act]');
-  if(a){const k=a.dataset.act;if(k==='new')newRun();else if(k==='cont'){R=load();R.fork?showFork():showMap();}else if(k==='fork')showFork();else if(k==='deck')showDeck();else if(k==='roster')showRoster();else if(k==='go'){R.intro[R.act]=1;sfx('ui');showMap();}else if(k==='mount')pickDir();else if(k==='unmount')unmount();else if(k==='remount')remount();else if(k==='end')endTurn();else if(k==='skip'||k==='leave'){sfx('ui');nextStep();}else if(k==='title')showTitle();return;}
+  if(a){const k=a.dataset.act;if(k==='new')newRun();else if(k==='cont'){R=load();R.fork?showFork():showMap();}else if(k==='fork')showFork();else if(k==='deck')showDeck();else if(k==='roster')showRoster();else if(k==='foes')showFoes();else if(k==='retry'){sfx('ui');showMap();}else if(k==='go'){R.intro[R.act]=1;sfx('ui');showMap();}else if(k==='mount')pickDir();else if(k==='unmount')unmount();else if(k==='remount')remount();else if(k==='end')endTurn();else if(k==='skip'||k==='leave'){sfx('ui');nextStep();}else if(k==='title')showTitle();return;}
   const fk=t.closest('[data-fork]');if(fk){pickFork(+fk.dataset.fork);return;}
   const nd=t.closest('[data-node]');if(nd){enterNode(nd.dataset.node);return;}
   const rs=t.closest('[data-rest]');if(rs){doRest(rs.dataset.rest);return;}

@@ -125,6 +125,7 @@ Contact: haojingluo9104@gmail.com
 
 ## Game: 山海棋观 (Shanhai Qiguan)
 - [山海棋观](https://starc.institute/games/shanhaiqiguan/): a free browser board game in Chinese. Twelve heroes from the Classic of Mountains and Seas roll dice, claim land, fight towers and learn skills until one is left.
+- [第一盏灯](https://starc.institute/games/diyizhandeng/): a free browser simulation in Chinese of running a one-person company for two years: interviews, pricing, AI agents, taxes and cash. Part of the teaching material for the STARC one-person company cohort.
 
 ## Tools for the agent era
 Overview: https://starc.institute/demos/

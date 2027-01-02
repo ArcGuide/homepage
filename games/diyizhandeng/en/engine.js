@@ -45,7 +45,7 @@ E.yen=x=>(x<0?'-':'')+'$'+Math.abs(Math.round(x)).toLocaleString('en-US');
 function log(S,k,t){S.log.push({d:S.day,k,t});}
 E.date=(S,d=S.day)=>{const t=new Date(Date.UTC(2027,0,4)+d*864e5);return{y:t.getUTCFullYear(),m:t.getUTCMonth()+1,d:t.getUTCDate(),w:t.getUTCDay()};};
 function msg(S,o){o.id=S.mid++;o.day=S.day;o.read=false;S.msgs.unshift(o);if(S.msgs.length>160)S.msgs.length=160;S.newMsg=o.id;return o;}
-const BIZ={rev:1,gig:1,presale:1,refund:1,agent:1,cogs:1,ads:1};
+const BIZ={staff:1,rev:1,gig:1,presale:1,refund:1,agent:1,cogs:1,ads:1};
 function book(S,k,v){S.cash+=v;S.mon[k]=(S.mon[k]||0)+v;
  
  if(S.tax){if(BIZ[k]){S.tax.tp+=v;S.tax.p+=v<0&&k!=='refund'&&S.del.book?v*.5:v;}else if(k==='salary')S.tax.w+=v*1.3;}}
@@ -54,7 +54,7 @@ E.book=book;
 
 E.newProduct=(S,pid,name)=>{const old=S.prod;if(old){for(const u of S.users)if(u.st==='paid')gone(S,u,'pivot');S.users=[];for(const a of S.slots)if(a)a.ctx*=.35;log(S,'pivot','Dropped “'+D.PROB[old.pid].name+'” and switched to “'+D.PROB[pid].name+'”');S.flags.pivots=(S.flags.pivots||0)+1;S.ch.stock*=.25;S.ch.rank*=.25;S.tix=0;for(const x of S.pre)book(S,'refund',-x.amt);S.pre=[];S.ch.launchV=S.ch.kolV=0;}
  else log(S,'pick','Decided to build “'+D.PROB[pid].name+'”, after talking to '+(S.notes.length+S.atalk)+' people');
- S.sup.bk=0;S.prod={debt:0,free:0,fr:0,pro:{on:0,price:Math.round(D.PROB[pid].w*2.2),g:[0,0,0,0,1]},pid,name:name||D.PROB[pid].name,f:Array.from({length:5},()=>({l:0,p:0})),q:[],bugs:0,polish:25,price:D.PROB[pid].w,annual:false,pos:{sub:0,feat:0},trust:8,live:-1,start:S.day,notesAt:S.notes.filter(n=>n.pid===pid).length};S.talk.seg=D.PROB[pid].seg;};
+ if(S.big)bigEnd(S,'You changed direction, so the big client’s contract is void');S.port=null;S.sup.bk=0;S.prod={debt:0,free:0,fr:0,pro:{on:0,price:Math.round(D.PROB[pid].w*2.2),g:[0,0,0,0,1]},pid,name:name||D.PROB[pid].name,f:Array.from({length:5},()=>({l:0,p:0})),q:[],bugs:0,polish:25,price:D.PROB[pid].w,annual:false,pos:{sub:0,feat:0},trust:8,live:-1,start:S.day,notesAt:S.notes.filter(n=>n.pid===pid).length};S.talk.seg=D.PROB[pid].seg;};
 function takeover(S){let b=null;for(const p of D.PROBS){const w=S.world[p.id];const s=w.subs[1];const v=Math.abs(w.pain-.55)+(p.seg==='exam'?1:0)+rnd(S)*.15;if(!b||v<b.v)b={v,id:p.id};}
  E.newProduct(S,b.id);S.log=[];const P=S.prod,w=S.world[b.id];P.f.forEach((f,i)=>f.l=i<3?1:rnd(S)<.5?1:0);P.bugs=46;P.debt=48;P.polish=30;P.trust=22;P.live=0;P.price=Math.max(9,Math.round(D.PROB[b.id].w*.55));S.tix=35;S.ch.stock=14;S.ch.rank=14;
  for(let i=0;i<90;i++){const u=mkUser(S,wpick(S,w.subs.map(s=>Math.sqrt(s.n))),'content');u.pain=cl(u.pain+.1);u.st='paid';u.price=P.price;u.d0=-200;u.dp=-Math.floor(rnd(S)*300);u.next=Math.floor(rnd(S)*30)+1;S.users.push(u);}}
@@ -228,7 +228,8 @@ E.step=S=>{if(S.over)return;S.day++;S.newMsg=0;const sc=D.SCEN[S.scen],h=E.activ
  const pw=(.5+.5*Math.min(1,S.energy/60))*sc.skill*(1+(S.gen-1)*.06);S.pw=pw;
  for(const k in h)S.hoursUsed[k]=(S.hoursUsed[k]||0)+h[k];
  autos(S);supply(S);
- const A=runAgents(S,h.review*pw),o=A.out,df=A.def;
+ if(S.help){book(S,'staff',-S.help.pay/30);S.tix=Math.max(0,S.tix-9);}
+ const A=runAgents(S,h.review*pw+(S.help?1.5:0)),o=A.out,df=A.def;
  if(h.gig)book(S,'gig',h.gig*pw*(S.scen==='student'?21:36));
  
  if(S.talk.seg){const ac=D.SEGS[S.talk.seg].acc;S.talk.book+=ac*(h.talk*pw*.17+(o.research||0)*.34*(E.linked(S,'support','research')?1.4:1));let n=0;while(S.talk.book>=1&&n++<4){S.talk.book--;if(!S.del.people&&S.people.filter(p=>!p.done).length>=6)continue;const p=E.mkPerson(S,S.prod&&S.prod.live>=0?S.talk.to:'prospect');if(p){if(S.del.people)autoTalk(S,p);else{S.people.push(p);S.gotPerson=1;}}}}
@@ -239,20 +240,21 @@ E.step=S=>{if(S.over)return;S.day++;S.newMsg=0;const sc=D.SCEN[S.scen],h=E.activ
  const dt=E.date(S);
  if(dt.d===1){monthly(S,sc);vendors(S);}taxes(S);
  if(S.day>=S.nextGen){S.gen++;S.agc*=.86;S.nextGen=S.day+130+Math.floor(rnd(S)*80);S.pop='gen';for(const id in S.world)for(const c of S.world[id].comps){c.sp*=1.12;if(rnd(S)<.4)upComp(S,S.world[id],c);}const old=[];for(const id in S.world)for(const c of S.world[id].comps)for(let i=0;i<5;i++)if(c.l[i]===3&&rnd(S)<.5)c.l[i]=2;if(S.prod)S.prod.f.forEach((f,i)=>{if(f.l===3&&rnd(S)<.6){f.l=2;f.p=0;old.push(D.PROB[S.prod.pid].f[i]);}});msg(S,{t:'A new generation of models is out',b:'Every agent is faster and cheaper. Yours are. So are all your competitors’.'+(old.length?' Everyone’s standards went up too. No longer best in class: “'+old.join('”, “')+'”.':'')});log(S,'gen','New models came out. Everybody got faster');}
- events(S);
+ events(S);year2(S);
  if(S.day%7===0)S.hist.push({d:S.day,c:Math.round(S.cash),m:Math.round(E.mrr(S)),p:E.paid(S),t:S.users.length-E.paid(S),e:Math.round(S.energy)});
  if(S.cash<0&&!S.over){if(!S.flags.loan){S.flags.loan=1;ask(S,'loan');}else if(!S.msgs.some(m=>m.ev==='loan'&&m.ans==null))end(S,'broke');}
  if(S.day>=730&&!S.flags.free&&!S.over)end(S,'time');
 };
-E.mrr=S=>S.prod?S.users.reduce((a,u)=>a+(u.st==='paid'?u.price*(u.ann?10/12:1):0),0):0;
+E.mrr=S=>S.prod?S.users.reduce((a,u)=>a+(u.st==='paid'?u.price*(u.ann?10/12:1):0),S.big?S.big.m:0):0;
 E.paid=S=>S.users.reduce((a,u)=>a+(u.st==='paid'?1:0),0);
 
 function build(S,h,pw,o,df){const P=S.prod;const P0=S.prod,ef=(S.del.prod?.7:1)*(1-.55*(P0.debt||0)/100)*(Object.keys(S.mov).length&&P0.live>=0?.65:1)*(D.SUP.host.v[S.sup.host].dev||1),mine=h.build*pw*ef,ag=(o.dev||0)*6.5*ef;let pts=mine+ag;
  const lq=E.linked(S,'dev','qa')?.55:1,total=pts;S.ptsDay=pts;
- const q0=P.q[0];P.debt=cl((P.debt||0)+(typeof q0==='number'?ag*(.028+.1*(df.dev||0))+mine*.012:0),0,100);if(q0!=null&&q0!=='bugs'&&q0!=='debt')P.bugs+=(1+P.debt/70)*(mine*.018+ag*(.014+.075*(df.dev||0)))*lq;
+ const q0=P.q[0];P.debt=cl((P.debt||0)+(typeof q0==='number'||q0==='port'?ag*(.028+.1*(df.dev||0))+mine*.012:0),0,100);if(q0!=null&&q0!=='bugs'&&q0!=='debt')P.bugs+=(1+P.debt/70)*(mine*.018+ag*(.014+.075*(df.dev||0)))*lq;
  P.bugs=Math.max(0,P.bugs-(o.qa||0)*.55);
  let guard=0;while(pts>.01&&P.q.length&&guard++<8){const k=P.q[0];
   if(k==='bugs'){const rate=E.linked(S,'dev','support')?.38:.29,n=Math.min(P.bugs,pts*rate);P.bugs-=n;pts-=n/rate;if(P.bugs<.5){P.bugs=0;P.q.shift();}else break;}
+  else if(k==='port'){const t=S.port;if(!t){P.q.shift();continue;}const n=Math.min(t.left,pts);t.left-=n;pts-=n;if(t.left<.01){P.q.shift();P.bugs+=4;S.port=null;S.pop='feat';log(S,'port','“'+D.PROB[P.pid].f[t.i]+'” moved to the new API');msg(S,{t:'Moved: '+D.PROB[P.pid].f[t.i],b:'Users didn’t notice a thing. That’s as good as it gets.',quiet:1});}}
   else if(k==='debt'){const n=Math.min(P.debt,pts*.3);P.debt-=n;pts=0;if(P.debt<1){P.debt=0;P.q.shift();}}
   else if(k==='polish'){const n=Math.min(100-P.polish,pts*.28);P.polish+=n;pts=0;if(P.polish>=99.5)P.q.shift();}
   else{const f=P.f[k],c=E.cost(S,k);if(!c){P.q.shift();continue;}const n=Math.min(c-f.p,pts);f.p+=n;pts-=n;if(f.p>=c-.01){f.l++;f.p=0;P.q.shift();S.pop='feat';const nm=D.PROB[P.pid].f[k]+f.l,sh=S.shipd=S.shipd||{};if(!sh[nm]&&f.l!==2)log(S,'ship','“'+D.PROB[P.pid].f[k]+'”'+(f.l===1?' works now':' is best in class'));sh[nm]=1;msg(S,{t:'Done: '+D.PROB[P.pid].f[k],b:f.l===1?'It works.':f.l===2?'It’s good now.':'Nobody in the field does it better.',quiet:1});}}}
@@ -315,7 +317,7 @@ function upComp(S,W,c){const s=W.subs[1];let b=-1,bv=-1;for(let i=0;i<5;i++)if(c
 function monthly(S,sc){const dt=E.date(S);
  let lk=0;if(S.del.book){const v=lk=160+.15*-((S.mon.agent||0)+(S.mon.cogs||0)+(S.mon.ads||0));book(S,'other',-v);S.leak+=v;}
  book(S,'living',-sc.live*(S.flags.rent||1));if(sc.sal&&!S.flags.quitJob)book(S,'salary',sc.sal);if(S.irsPay>0){const p=Math.min(S.irsPay,S.irsM);S.irsPay-=p;pay(S,p);}if(S.debtOwed>0){const p=Math.min(800,S.debtOwed);S.debtOwed-=p;book(S,'loan',-p);}
- const m=S.mon,rev=E.mrr(S),cost=-((m.agent||0)+(m.cogs||0)+(m.ads||0))+lk,pr=rev-cost,net=pr-E.taxOf(pr*12,S.tax.w?sc.sal*15.6:0)/12-sc.live*(S.flags.rent||1);m.mrr=Math.round(rev);m.net=Math.round(net);m.cash=Math.round(S.cash);m.y=dt.y;m.mo=dt.m;S.led.push(m);S.mon={};
+ const m=S.mon,rev=E.mrr(S),cost=-((m.agent||0)+(m.staff||0)+(m.cogs||0)+(m.ads||0))+lk,pr=rev-cost,net=pr-E.taxOf(pr*12,S.tax.w?sc.sal*15.6:0)/12-sc.live*(S.flags.rent||1);m.mrr=Math.round(rev);m.net=Math.round(net);m.cash=Math.round(S.cash);m.y=dt.y;m.mo=dt.m;S.led.push(m);S.mon={};
  S.funM.push(S.mf||{v:0,sign:0,pay:0,lost:0});S.mf=null;
  S.okM=net>=0&&rev>0?S.okM+1:0;if(S.okM===3&&!S.goal){S.goal=S.day;S.pop='goal';log(S,'goal','Three months in a row, the product paid your way');msg(S,{t:'It pays your way now',b:'Three months in a row, revenue has covered every expense, rent and groceries included. You can keep going.',img:'end/alive',big:1});}
  
@@ -353,9 +355,55 @@ const EV=E.EV={
  algo:{w:.9,ok:S=>S.ch.rank>25,t:'The algorithm changed',b:()=>'The articles you had near the top dropped to page four overnight.',c:[['Got it',S=>{S.ch.rank*=.55;log(S,'algo','An algorithm change cut your content traffic in half');return'What you wrote is still there. The rankings have to be earned back.';}]]},
  praise:{w:.8,ok:S=>E.paid(S)>5,t:'A long email',b:S=>{const l=S.users.filter(u=>u.st==='paid'&&!u.life),u=l.length?pick(S,l):{name:'A user'};return u.name+' wrote a lot. Your product gives them their weekends back. The last line says: “Please don’t stop making this.”';},c:[['Save it',S=>{S.energy=cl(S.energy+12,0,100);return'You took a screenshot and put it in a folder.';}]]}
 };
+
+
+Object.assign(EV,{
+ port:{t:'A platform you depend on is killing its old API',b:S=>'“To serve you better, the old API shuts down in 45 days.” Your “'+D.PROB[S.prod.pid].f[S.y2.pi]+'” is built on it and has to be rewritten. Nobody will pay you a cent more for it.',c:[['Move it to the top of the list',S=>{port(S,1);return'Anything new will have to wait a while.';}],['Note it, schedule it yourself',S=>{port(S,0);return'It’s on the to-build list on your Product page, with a countdown next to it.';}]]},
+ deal:{t:'A big company wants an annual contract',b:S=>{const m=dealV(S);S.y2.dm=m;return'“The whole company wants it. '+E.yen(m)+' a month, one-year term, net 60.” Page nine says that in any month with more than one day of downtime, more than 15 unanswered tickets or more than 12 known bugs, they pay half. Three strikes and the contract is void.';},c:[['Sign',S=>{deal(S,60);return'Four rounds with their lawyers, and it’s signed. The first payment is more than two months away.';}],['Only if they pay up front',S=>{if(rnd(S)<.45){deal(S,0);return'Their purchasing team went quiet for a week, then wrote: “We’ll make an exception this time.”';}return'“We don’t have a process for that.” They went with someone else.';}],['Don’t sign',S=>'You wrote back that you can’t take this on right now. They said to talk next year.']]},
+ renew:{t:'The big contract is up for its six-month review',b:S=>{const k=S.big.m;S.y2.rk=Math.round(k/E.mrr(S)*100);return'“Our own team says they could build this. Take 30% off for the second half, or we’re done.” Their share of your monthly revenue right now: '+S.y2.rk+'%.';},c:[['Fine, 30% off',S=>{S.big.m=Math.round(S.big.m*.7);return'They said it’s a pleasure doing business with you.';}],['Hold the price',S=>{if(rnd(S)<.5){S.y2.held=1;return'Two weeks went by. They never mentioned it again, and the payments kept coming.';}bigEnd(S,'The big company walked away');return'At the end of the month they closed every account. They were very polite about it.';}]]},
+ petition:{t:'A letter from your longtime users',b:S=>{const g=S.y2.pet,c=cheapest(S);return g.ids.length+' people signed it: “'+c.n+' charges '+E.yen(c.price)+'. On average we pay you '+E.yen(g.avg)+'. Lower the price or we all leave.”';},c:[['Cut prices 25% for all existing users',S=>{for(const u of S.users)if(u.st==='paid'&&!u.life)u.price=Math.max(3,Math.round(u.price*.75));S.prod.trust=Math.min(100,S.prod.trust+3);petDone(S,0);return'The community is thrilled. Next month’s revenue is a good deal smaller.';}],['Hold the price and write a long letter explaining why',S=>{S.energy=cl(S.energy-8,5,100);const n=petDone(S,1);return'It took you three evenings. Number who left in the end: '+n+'.';}],['Offer annual billing: pay for ten months, get twelve',S=>{const g=S.y2.pet;let v=0,k=0;for(const u of S.users)if(g.ids.includes(u.id)&&!u.ann&&rnd(S)<(g.real.includes(u.id)?.2:.4)){u.ann=1;u.next=S.day+365;v+=u.price*10;k++;}book(S,'rev',net(S,v));const n=petDone(S,.8);return k+' switched to annual. Cash in hand now: '+E.yen(v)+'. They won’t pay again until next year. Number who left: '+n+'.';}]]},
+ troll:{t:'A letter from a law firm',b:S=>'A company you’ve never heard of says your “'+D.PROB[S.prod.pid].f[S.prod.pos.feat]+'” infringes a patent they’ve held since 2009. “A license is available for $9,500.” You look them up. They have no products, only lawyers.',c:[['Pay the $9,500 and be done with it',S=>{book(S,'other',-9500);S.y2.tr=-9500;S.suit={d:S.day+75+Math.floor(rnd(S)*40),k:'again'};return'They wrote back the same day. Very polite.';}],['Have a lawyer reply, $4,000',S=>{book(S,'other',-4000);S.y2.tr=-4000;S.energy=cl(S.energy-6,5,100);S.suit={d:S.day+50+Math.floor(rnd(S)*40),k:'fight'};return'Your lawyer says that now you wait.';}],['Ignore it',S=>{S.suit={d:S.day+50+Math.floor(rnd(S)*40),k:'ignore'};return'The letter went into a drawer.';}]]},
+ helper:{t:'A longtime user wants to work for you',b:S=>'“I’ve used your product for almost a year. I know it with my eyes closed. Twenty hours a week, $3,200 a month, answering users and checking the agents’ work. What do you say?”',c:[['Yes, come aboard',S=>{S.help={pay:3200,d:S.day,end:S.day+110+Math.floor(rnd(S)*130)};S.energy=cl(S.energy-5,5,100);log(S,'help','Brought on your first helper, $3,200 a month');return'It’s the first time you’ve explained to anyone how you work. It took two full days.';}],['No, I’m fine on my own',S=>'“I get it. Call me if you need me.”']]}
+});
+const cheapest=S=>S.world[S.prod.pid].comps.filter(c=>!c.big&&c.price>0).sort((a,b)=>a.price-b.price)[0];
+const dealV=S=>Math.round(cl(E.mrr(S)*.3,900,9000)/50)*50;
+function port(S,first){const P=S.prod,i=S.y2.pi,w=Math.round(S.world[P.pid].diff[i]*(.8+.35*P.f[i].l));S.port={i,left:w,tot:w,due:S.day+45};P.q=P.q.filter(x=>x!=='port');if(first)P.q.unshift('port');}
+function deal(S,wait){S.big={m:S.y2.dm,d:S.day,wait,inv:[],st:0,down:S.down,got:0};log(S,'deal','Signed a big company. Monthly fee: '+E.yen(S.y2.dm));}
+function bigEnd(S,t){const b=S.big;S.big=null;S.y2.big={got:b.got,st:b.st,days:S.day-b.d,end:t};S.y2.inv=(S.y2.inv||[]).concat(b.inv);log(S,'deal',t);}
+
+function petition(S){const P=S.prod,W=S.world[P.pid],seg=D.SEGS[D.PROB[P.pid].seg],tr=P.trust/100,ps=S.users.filter(u=>u.st==='paid'&&!u.life&&u.price>0),c=cheapest(S);if(!c||ps.length<40)return 0;const avg=ps.reduce((a,u)=>a+u.price,0)/ps.length;if(c.price>avg*.65)return 0;
+ const sc=ps.map(u=>[u,churnP(S,u,W.subs[u.sub],E.exper(P,W.subs[u.sub]),tr,W.comps,seg)]).sort((a,b)=>b[1]-a[1]),g=sc.slice(0,Math.ceil(ps.length*.3));S.y2.pet={avg:Math.round(avg),ids:g.map(x=>x[0].id),real:g.filter(x=>x[1]>.1).map(x=>x[0].id)};return 1;}
+function petDone(S,k){const g=S.y2.pet;let n=0;if(k)S.users=S.users.filter(u=>{if(!g.ids.includes(u.id)||u.st!=='paid'||u.ann)return true;if(rnd(S)<k*(g.real.includes(u.id)?.5:.04)){n++;gone(S,u,'price');return false;}return true;});S.y2.pets=(S.y2.pets||[]).concat({n:g.ids.length,real:g.real.length});S.y2.pet=null;return n;}
+function year2(S){const P=S.prod;if(S.over||!P||P.live<0)return;const Y=S.y2=S.y2||{next:300+Math.floor(rnd(S)*25),dr:285+Math.floor(rnd(S)*60),seen:{},drift:[]},pd=D.PROB[P.pid];
+ for(const v of[...(Y.inv||[])])if(S.day>=v.d){Y.inv.splice(Y.inv.indexOf(v),1);book(S,'rev',v.v);Y.big.got+=v.v;}
+ 
+ if(S.day>=Y.dr){Y.dr=S.day+210+Math.floor(rnd(S)*90);const W=S.world[P.pid];W.subs.forEach((s,i)=>{const from=s.w.indexOf(Math.max(...s.w)),ord=[0,1,2,3,4].filter(j=>j!==from).sort((a,b)=>s.w[a]-s.w[b]),to=ord[Math.floor(rnd(S)*3)];s.dr={to,n:5};if(i===P.pos.sub)Y.drift.push({d:S.day,from,to,pid:P.pid,sub:i});});}
+ if(E.date(S).d===1)for(const s of S.world[P.pid].subs)if(s.dr&&s.dr.n-->0)s.w=s.w.map((x,i)=>x*.83+(i===s.dr.to?.17:0));
+ 
+ if(S.port&&S.day>=S.port.due){const i=S.port.i;S.port=null;P.q=P.q.filter(x=>x!=='port');P.f[i].l=0;P.f[i].p=0;P.trust=Math.max(0,P.trust-9);S.tix+=S.users.length*.12;Y.miss=(Y.miss||0)+1;log(S,'port','The old API shut down and “'+pd.f[i]+'” stopped working');msg(S,{t:'“'+pd.f[i]+'” stopped working',b:'The old API shut down today. Your users noticed before you did.',big:1});}
+ 
+ const B=S.big;if(B){S.tix+=.3;for(const v of[...B.inv])if(S.day>=v.d){B.inv.splice(B.inv.indexOf(v),1);book(S,'rev',v.v);B.got+=v.v;}
+  if(E.date(S).d===1&&S.day-B.d>20){const why=S.down-B.down>1?'there was more than one day of downtime':S.tix>15?'there were more than 15 unanswered tickets':P.bugs>12?'there were more than 12 known bugs':'';B.down=S.down;B.inv.push({d:S.day+B.wait,v:net(S,B.m)*(why?.5:1)});if(why){B.st++;if(B.st>=3){bigEnd(S,'The big company ended the contract under its terms');P.trust=Math.max(0,P.trust-6);msg(S,{t:'The big company ended the contract',b:'That was strike three. Their email is one line long, with a scan of page nine attached.',big:1});}else msg(S,{t:'The big company is paying half',b:'This month '+why+'. Strikes so far: '+B.st+'.',big:1});}}}
+ 
+ if(S.help&&S.day>=S.help.end){const d=S.day-S.help.d;S.help=null;Y.help=(Y.help||0)+d;S.tix+=14;log(S,'help','Your helper left');msg(S,{t:'Your helper is leaving',b:'“I got a full-time job.” They were with you for '+d+' days. A lot of things only they knew how to do, and it took you days to pick them back up.',big:1});}
+ if(S.suit&&S.day>=S.suit.d){const k=S.suit.k;S.suit=null;const pay=(v,t,b)=>{book(S,'other',-v);Y.tr-=v;msg(S,{t,b,big:1});log(S,'troll',t);};Y.tr=Y.tr||0;
+  if(k==='again'){if(rnd(S)<.5)pay(7000,'Another law firm letter. Paid $7,000','A different company name, the same address. There was a clause in the last settlement, so you can’t fight this one.');}
+  else if(k==='fight'){if(rnd(S)<.3)pay(8500,'Settled the patent claim for $8,500','They didn’t back down. Your lawyer says fighting on would cost more.');else{msg(S,{t:'The patent claim is over',b:'They withdrew it. No explanation.',quiet:1});log(S,'troll','The patent claim was withdrawn');}}
+  else if(rnd(S)<.4)pay(21000,'They actually sued. It cost $21,000','You never answered, so you were already in default. Legal fees and the settlement are both on you.');}
+ if(S.day<Y.next||S.eventCd>0||S.sick||S.msgs.some(m=>m.ev&&m.ans==null))return;
+ const m=E.mrr(S),ago=k=>S.day-(Y.seen[k]??-999),ok=[];
+ if(S.big&&S.day-S.big.d>=180&&!S.big.rn)ok.push('renew');else{
+  if(!S.port&&ago('port')>170&&m>4500&&P.f.some(f=>f.l>1))ok.push('port');
+  if(!S.big&&!Y.seen.deal&&E.paid(S)>=35&&m>3500)ok.push('deal');
+  if(ago('petition')>190&&E.paid(S)>=40&&petition(S))ok.push('petition');
+  if(!Y.seen.troll&&m>8000)ok.push('troll');
+  if(!S.help&&ago('helper')>260&&m>6000&&E.total(S)>=7)ok.push('helper');}
+ if(!ok.length){Y.next=S.day+7;return;}
+ const k=ok[Math.floor(rnd(S)*ok.length)];if(k==='renew')S.big.rn=1;Y.seen[k]=S.day;Y.next=S.day+30+Math.floor(rnd(S)*25);S.eventCd=11;
+ if(k==='port'){const c=[0,1,2,3,4].filter(i=>P.f[i].l>1);Y.pi=c[Math.floor(rnd(S)*c.length)];}ask(S,k);}
 const loose=(S,r)=>S.slots.some(a=>a&&a.role===r&&(a.auto===2||S.del.team||(a.tier===0&&a.auto===1)));
 const cashy=(S,a,b)=>S.pol.msg.lean==='cash'?a:b;
-const AUTOANS={buyout:['msg',1],est:['book',0],file:['book',0],irs:['book',S=>S.cash>S.irs.b*2.5?0:1],loan:['book',0],custom:['msg',S=>cashy(S,0,1)],kol:['mkt',0],gigbig:['msg',1],ltd:['msg',S=>cashy(S,0,1)],whale:['prod',1],wipe:['team',0],promise:['team',1],spam:['team',1],angel:['msg',S=>cashy(S,0,1)],aim:['msg',0],job:['msg',1],rent:['msg',0],breach:['prod',1],sell:['msg',1],algo:['mkt',0],praise:['msg',0]};
+const AUTOANS={buyout:['msg',1],est:['book',0],file:['book',0],irs:['book',S=>S.cash>S.irs.b*2.5?0:1],loan:['book',0],custom:['msg',S=>cashy(S,0,1)],kol:['mkt',0],gigbig:['msg',1],ltd:['msg',S=>cashy(S,0,1)],whale:['prod',1],wipe:['team',0],promise:['team',1],spam:['team',1],angel:['msg',S=>cashy(S,0,1)],aim:['msg',0],job:['msg',1],rent:['msg',0],breach:['prod',1],sell:['msg',1],algo:['mkt',0],praise:['msg',0],port:['prod',0],deal:['msg',0],renew:['msg',0],petition:['msg',0],troll:['book',0],helper:['team',S=>0]};
 const sellV=S=>Math.round(E.mrr(S)*(16+S.prod.trust*.16)/1000)*1000;
 function ask(S,k){const e=EV[k],m=msg(S,{t:e.t,b:e.b(S),ev:k,ch:e.c.map(x=>x[0]),big:1});const[own,c]=AUTOANS[k]||['msg',0];
  if(!S.del[own]){S.pop='ask';return;}
@@ -377,6 +425,7 @@ function steady(S,o){const P=S.prod,W=S.world[P.pid],seg=D.SEGS[D.PROB[P.pid].se
 E.retro=S=>{const r={end:S.over,day:S.day,mrr:E.mrr(S),paid:E.paid(S),cash:S.cash,goal:S.goal};const q={};let pitchFirst=0,hi=0;
  for(const n of S.notes){if(n.qa.length&&D.RX.pitch.test(n.qa[0][0]))pitchFirst++;}
  r.talked=S.notes.length+(S.atalk||0);r.del=S.dl;r.autos=S.autos;r.leak=S.leak;r.down=S.down;r.downN=S.downN;r.eco=S.eco.h;r.cred=S.credPaid;r.endCred=S.endCred||0;r.debt=S.prod?S.prod.debt||0:0;r.card=S.cardLost||0;r.taxPen=S.taxPen;r.taxLost=S.taxLost;r.endTax=S.endTax;r.pitchFirst=pitchFirst;const nice=[];for(const n of S.notes)for(const[a,b]of n.qa)if(D.RX.pitch.test(a)&&!D.RX.cold.test(b))nice.push([n.name,b,n.day]);r.nice=nice;
+ {const Y=S.y2;if(Y)r.y2={drift:(Y.drift||[]).filter(x=>S.prod&&x.pid===S.prod.pid),miss:Y.miss||0,pets:Y.pets||[],tr:Y.tr||0,troll:Y.seen.troll!=null,big:S.big?{got:S.big.got,st:S.big.st,days:S.day-S.big.d,due:S.big.inv.reduce((a,v)=>a+v.v,0)}:Y.big||null,help:(Y.help||0)+(S.help?S.day-S.help.d:0)};}
  if(!S.prod)return r;const P=S.prod,pr=D.PROB[P.pid],W=S.world[P.pid];
  const all=D.PROBS.map(p=>{const w=S.world[p.id];return[p.id,Math.max(...w.subs.map(s=>s.pain)),w.pain];});r.rank=all.slice().sort((a,b)=>b[2]-a[2]).findIndex(x=>x[0]===P.pid)+1;r.pain=W.subs.map(s=>s.pain);r.subs=D.SEGS[pr.seg].subs.map(s=>s[0]);r.n=W.subs.map(s=>s.n);r.wtp=W.subs.map(s=>Math.round(s.wtp));r.w=W.subs.map(s=>s.w);r.same=D.PROBS.filter(p=>p.seg===pr.seg).map(p=>[p.name,S.world[p.id].pain,p.id===P.pid]);
  if(P.live>=0){let v=0;for(const k in S.fun)if(k!=='friends'&&k!=='outreach')v+=S.fun[k].v;const months=Math.max(1,(S.day-P.live)/30),pm=v/months+((S.fun.outreach||{sign:0}).sign/months)/.03;const vis=mix(S,P.pos.sub,.5).map(x=>x*pm);r.vpm=pm;

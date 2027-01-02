@@ -44,7 +44,7 @@ E.yen=x=>(x<0?'-':'')+'$'+Math.abs(Math.round(x)).toLocaleString('en-US');
 function log(S,k,t){S.log.push({d:S.day,k,t});}
 E.date=(S,d=S.day)=>{const t=new Date(Date.UTC(2027,0,4)+d*864e5);return{y:t.getUTCFullYear(),m:t.getUTCMonth()+1,d:t.getUTCDate(),w:t.getUTCDay()};};
 function msg(S,o){o.id=S.mid++;o.day=S.day;o.read=false;S.msgs.unshift(o);if(S.msgs.length>160)S.msgs.length=160;S.newMsg=o.id;return o;}
-const BIZ={rev:1,gig:1,presale:1,refund:1,agent:1,cogs:1,ads:1};
+const BIZ={staff:1,rev:1,gig:1,presale:1,refund:1,agent:1,cogs:1,ads:1};
 function book(S,k,v){S.cash+=v;S.mon[k]=(S.mon[k]||0)+v;
  // 账本托管时，一半的支出没留凭证，抵不了税。tp 是真实利润，p 是报得出来的利润
  if(S.tax){if(BIZ[k]){S.tax.tp+=v;S.tax.p+=v<0&&k!=='refund'&&S.del.book?v*.5:v;}else if(k==='salary')S.tax.w+=v*1.3;}}
@@ -53,7 +53,7 @@ E.book=book;
 /* ---------- 产品 ---------- */
 E.newProduct=(S,pid,name)=>{const old=S.prod;if(old){for(const u of S.users)if(u.st==='paid')gone(S,u,'pivot');S.users=[];for(const a of S.slots)if(a)a.ctx*=.35;log(S,'pivot','放弃「'+D.PROB[old.pid].name+'」，改做「'+D.PROB[pid].name+'」');S.flags.pivots=(S.flags.pivots||0)+1;S.ch.stock*=.25;S.ch.rank*=.25;S.tix=0;for(const x of S.pre)book(S,'refund',-x.amt);S.pre=[];S.ch.launchV=S.ch.kolV=0;}
  else log(S,'pick','决定做「'+D.PROB[pid].name+'」，此前聊过 '+(S.notes.length+S.atalk)+' 个人');
- S.sup.bk=0;S.prod={debt:0,free:0,fr:0,pro:{on:0,price:Math.round(D.PROB[pid].w*2.2),g:[0,0,0,0,1]},pid,name:name||D.PROB[pid].name,f:Array.from({length:5},()=>({l:0,p:0})),q:[],bugs:0,polish:25,price:D.PROB[pid].w,annual:false,pos:{sub:0,feat:0},trust:8,live:-1,start:S.day,notesAt:S.notes.filter(n=>n.pid===pid).length};S.talk.seg=D.PROB[pid].seg;};
+ if(S.big)bigEnd(S,'你换了方向，大客户的合同作废了');S.port=null;S.sup.bk=0;S.prod={debt:0,free:0,fr:0,pro:{on:0,price:Math.round(D.PROB[pid].w*2.2),g:[0,0,0,0,1]},pid,name:name||D.PROB[pid].name,f:Array.from({length:5},()=>({l:0,p:0})),q:[],bugs:0,polish:25,price:D.PROB[pid].w,annual:false,pos:{sub:0,feat:0},trust:8,live:-1,start:S.day,notesAt:S.notes.filter(n=>n.pid===pid).length};S.talk.seg=D.PROB[pid].seg;};
 function takeover(S){let b=null;for(const p of D.PROBS){const w=S.world[p.id];const s=w.subs[1];const v=Math.abs(w.pain-.55)+(p.seg==='exam'?1:0)+rnd(S)*.15;if(!b||v<b.v)b={v,id:p.id};}
  E.newProduct(S,b.id);S.log=[];const P=S.prod,w=S.world[b.id];P.f.forEach((f,i)=>f.l=i<3?1:rnd(S)<.5?1:0);P.bugs=46;P.debt=48;P.polish=30;P.trust=22;P.live=0;P.price=Math.max(9,Math.round(D.PROB[b.id].w*.55));S.tix=35;S.ch.stock=14;S.ch.rank=14;
  for(let i=0;i<90;i++){const u=mkUser(S,wpick(S,w.subs.map(s=>Math.sqrt(s.n))),'content');u.pain=cl(u.pain+.1);u.st='paid';u.price=P.price;u.d0=-200;u.dp=-Math.floor(rnd(S)*300);u.next=Math.floor(rnd(S)*30)+1;S.users.push(u);}}
@@ -227,7 +227,8 @@ E.step=S=>{if(S.over)return;S.day++;S.newMsg=0;const sc=D.SCEN[S.scen],h=E.activ
  const pw=(.5+.5*Math.min(1,S.energy/60))*sc.skill*(1+(S.gen-1)*.06);S.pw=pw;
  for(const k in h)S.hoursUsed[k]=(S.hoursUsed[k]||0)+h[k];
  autos(S);supply(S);
- const A=runAgents(S,h.review*pw),o=A.out,df=A.def;
+ if(S.help){book(S,'staff',-S.help.pay/30);S.tix=Math.max(0,S.tix-9);}
+ const A=runAgents(S,h.review*pw+(S.help?1.5:0)),o=A.out,df=A.def;
  if(h.gig)book(S,'gig',h.gig*pw*(S.scen==='student'?21:36));
  // 访谈约人
  if(S.talk.seg){const ac=D.SEGS[S.talk.seg].acc;S.talk.book+=ac*(h.talk*pw*.17+(o.research||0)*.34*(E.linked(S,'support','research')?1.4:1));let n=0;while(S.talk.book>=1&&n++<4){S.talk.book--;if(!S.del.people&&S.people.filter(p=>!p.done).length>=6)continue;const p=E.mkPerson(S,S.prod&&S.prod.live>=0?S.talk.to:'prospect');if(p){if(S.del.people)autoTalk(S,p);else{S.people.push(p);S.gotPerson=1;}}}}
@@ -238,20 +239,21 @@ E.step=S=>{if(S.over)return;S.day++;S.newMsg=0;const sc=D.SCEN[S.scen],h=E.activ
  const dt=E.date(S);
  if(dt.d===1){monthly(S,sc);vendors(S);}taxes(S);
  if(S.day>=S.nextGen){S.gen++;S.agc*=.86;S.nextGen=S.day+130+Math.floor(rnd(S)*80);S.pop='gen';for(const id in S.world)for(const c of S.world[id].comps){c.sp*=1.12;if(rnd(S)<.4)upComp(S,S.world[id],c);}const old=[];for(const id in S.world)for(const c of S.world[id].comps)for(let i=0;i<5;i++)if(c.l[i]===3&&rnd(S)<.5)c.l[i]=2;if(S.prod)S.prod.f.forEach((f,i)=>{if(f.l===3&&rnd(S)<.6){f.l=2;f.p=0;old.push(D.PROB[S.prod.pid].f[i]);}});msg(S,{t:'新一代模型发布了',b:'所有 Agent 更快，也更便宜了。你的是这样，所有对手的也是这样。'+(old.length?'大家的标准跟着变高，你的「'+old.join('」「')+'」不再是最好的了。':'')});log(S,'gen','新一代模型发布，人人都更快了');}
- events(S);
+ events(S);year2(S);
  if(S.day%7===0)S.hist.push({d:S.day,c:Math.round(S.cash),m:Math.round(E.mrr(S)),p:E.paid(S),t:S.users.length-E.paid(S),e:Math.round(S.energy)});
  if(S.cash<0&&!S.over){if(!S.flags.loan){S.flags.loan=1;ask(S,'loan');}else if(!S.msgs.some(m=>m.ev==='loan'&&m.ans==null))end(S,'broke');}
  if(S.day>=730&&!S.flags.free&&!S.over)end(S,'time');
 };
-E.mrr=S=>S.prod?S.users.reduce((a,u)=>a+(u.st==='paid'?u.price*(u.ann?10/12:1):0),0):0;
+E.mrr=S=>S.prod?S.users.reduce((a,u)=>a+(u.st==='paid'?u.price*(u.ann?10/12:1):0),S.big?S.big.m:0):0;
 E.paid=S=>S.users.reduce((a,u)=>a+(u.st==='paid'?1:0),0);
 
 function build(S,h,pw,o,df){const P=S.prod;const P0=S.prod,ef=(S.del.prod?.7:1)*(1-.55*(P0.debt||0)/100)*(Object.keys(S.mov).length&&P0.live>=0?.65:1)*(D.SUP.host.v[S.sup.host].dev||1),mine=h.build*pw*ef,ag=(o.dev||0)*6.5*ef;let pts=mine+ag;
  const lq=E.linked(S,'dev','qa')?.55:1,total=pts;S.ptsDay=pts;
- const q0=P.q[0];P.debt=cl((P.debt||0)+(typeof q0==='number'?ag*(.028+.1*(df.dev||0))+mine*.012:0),0,100);if(q0!=null&&q0!=='bugs'&&q0!=='debt')P.bugs+=(1+P.debt/70)*(mine*.018+ag*(.014+.075*(df.dev||0)))*lq;
+ const q0=P.q[0];P.debt=cl((P.debt||0)+(typeof q0==='number'||q0==='port'?ag*(.028+.1*(df.dev||0))+mine*.012:0),0,100);if(q0!=null&&q0!=='bugs'&&q0!=='debt')P.bugs+=(1+P.debt/70)*(mine*.018+ag*(.014+.075*(df.dev||0)))*lq;
  P.bugs=Math.max(0,P.bugs-(o.qa||0)*.55);
  let guard=0;while(pts>.01&&P.q.length&&guard++<8){const k=P.q[0];
   if(k==='bugs'){const rate=E.linked(S,'dev','support')?.38:.29,n=Math.min(P.bugs,pts*rate);P.bugs-=n;pts-=n/rate;if(P.bugs<.5){P.bugs=0;P.q.shift();}else break;}
+  else if(k==='port'){const t=S.port;if(!t){P.q.shift();continue;}const n=Math.min(t.left,pts);t.left-=n;pts-=n;if(t.left<.01){P.q.shift();P.bugs+=4;S.port=null;S.pop='feat';log(S,'port','「'+D.PROB[P.pid].f[t.i]+'」搬到了新接口');msg(S,{t:'搬完了：'+D.PROB[P.pid].f[t.i],b:'用户什么都没看出来。这就是最好的结果。',quiet:1});}}
   else if(k==='debt'){const n=Math.min(P.debt,pts*.3);P.debt-=n;pts=0;if(P.debt<1){P.debt=0;P.q.shift();}}
   else if(k==='polish'){const n=Math.min(100-P.polish,pts*.28);P.polish+=n;pts=0;if(P.polish>=99.5)P.q.shift();}
   else{const f=P.f[k],c=E.cost(S,k);if(!c){P.q.shift();continue;}const n=Math.min(c-f.p,pts);f.p+=n;pts-=n;if(f.p>=c-.01){f.l++;f.p=0;P.q.shift();S.pop='feat';const nm=D.PROB[P.pid].f[k]+f.l,sh=S.shipd=S.shipd||{};if(!sh[nm]&&f.l!==2)log(S,'ship','「'+D.PROB[P.pid].f[k]+'」'+(f.l===1?'能用了':'做到了最好'));sh[nm]=1;msg(S,{t:'做完了：'+D.PROB[P.pid].f[k],b:f.l===1?'能用了。':f.l===2?'好用了。':'同行里找不出更好的。',quiet:1});}}}
@@ -314,7 +316,7 @@ function upComp(S,W,c){const s=W.subs[1];let b=-1,bv=-1;for(let i=0;i<5;i++)if(c
 function monthly(S,sc){const dt=E.date(S);
  let lk=0;if(S.del.book){const v=lk=160+.15*-((S.mon.agent||0)+(S.mon.cogs||0)+(S.mon.ads||0));book(S,'other',-v);S.leak+=v;}
  book(S,'living',-sc.live*(S.flags.rent||1));if(sc.sal&&!S.flags.quitJob)book(S,'salary',sc.sal);if(S.irsPay>0){const p=Math.min(S.irsPay,S.irsM);S.irsPay-=p;pay(S,p);}if(S.debtOwed>0){const p=Math.min(800,S.debtOwed);S.debtOwed-=p;book(S,'loan',-p);}
- const m=S.mon,rev=E.mrr(S),cost=-((m.agent||0)+(m.cogs||0)+(m.ads||0))+lk,pr=rev-cost,net=pr-E.taxOf(pr*12,S.tax.w?sc.sal*15.6:0)/12-sc.live*(S.flags.rent||1);m.mrr=Math.round(rev);m.net=Math.round(net);m.cash=Math.round(S.cash);m.y=dt.y;m.mo=dt.m;S.led.push(m);S.mon={};
+ const m=S.mon,rev=E.mrr(S),cost=-((m.agent||0)+(m.staff||0)+(m.cogs||0)+(m.ads||0))+lk,pr=rev-cost,net=pr-E.taxOf(pr*12,S.tax.w?sc.sal*15.6:0)/12-sc.live*(S.flags.rent||1);m.mrr=Math.round(rev);m.net=Math.round(net);m.cash=Math.round(S.cash);m.y=dt.y;m.mo=dt.m;S.led.push(m);S.mon={};
  S.funM.push(S.mf||{v:0,sign:0,pay:0,lost:0});S.mf=null;
  S.okM=net>=0&&rev>0?S.okM+1:0;if(S.okM===3&&!S.goal){S.goal=S.day;S.pop='goal';log(S,'goal','连续三个月，产品养活了你');msg(S,{t:'它养活你了',b:'连续三个月，产品的收入盖住了所有开销，包括房租和吃饭。你可以继续往下做。',img:'end/alive',big:1});}
  // 对手：按同样的规则过日子
@@ -352,9 +354,55 @@ const EV=E.EV={
  algo:{w:.9,ok:S=>S.ch.rank>25,t:'平台改了算法',b:()=>'你排在前面的几篇文章，一夜之间掉到了第四页。',c:[['知道了',S=>{S.ch.rank*=.55;log(S,'algo','平台改算法，内容流量腰斩');return'写过的东西还在，位置得慢慢爬回来。';}]]},
  praise:{w:.8,ok:S=>E.paid(S)>5,t:'一封长邮件',b:S=>{const l=S.users.filter(u=>u.st==='paid'&&!u.life),u=l.length?pick(S,l):{name:'一位用户'};return u.name+'写了很长，说你的东西帮他省下了每个周末。最后一句是：「你可别不做了。」';},c:[['存起来',S=>{S.energy=cl(S.energy+12,0,100);return'你把它截图放进了一个文件夹。';}]]}
 };
+/* ---------- 第二年：跑起来以后才会遇到的事 ---------- */
+// 都不在普通事件里抽，由 year2 按自己的节奏安排
+Object.assign(EV,{
+ port:{t:'你依赖的平台要停掉旧接口',b:S=>'「为了更好的体验，旧接口将于 45 天后关闭。」你的「'+D.PROB[S.prod.pid].f[S.y2.pi]+'」就建在上面，得重写一遍。用户不会因此多付一分钱。',c:[['排到开发清单最前面',S=>{port(S,1);return'接下来一阵，新东西都得等等。';}],['先记下，自己安排',S=>{port(S,0);return'它躺在产品页的开发清单里，旁边有倒计时。';}]]},
+ deal:{t:'一家大公司要签年约',b:S=>{const m=dealV(S);S.y2.dm=m;return'「全公司都想用。每月 '+E.yen(m)+'，签一年，账期六十天。」合同第九页写着：每个月，故障超过一天，或者没回的工单超过十五条，或者已知毛病超过十二个，那个月的钱扣一半。三次，合同作废。';},c:[['签',S=>{deal(S,60);return'法务改了四轮，签了。第一笔钱两个多月后才到。';}],['可以签，但要先付款后用',S=>{if(rnd(S)<.45){deal(S,0);return'对方采购沉默了一周，回了一句：「这次破例。」';}return'「我们公司没有这个流程。」他们去找了另一家。';}],['不签',S=>'你回信说，现在接不住。对方说，明年再聊。']]},
+ renew:{t:'大公司的合同到了半年评估',b:S=>{const k=S.big.m;S.y2.rk=Math.round(k/E.mrr(S)*100);return'「我们自己的团队说，这东西他们也能做。下半年打七折，不然就算了。」他们现在占你月收入的 '+S.y2.rk+'%。';},c:[['七折就七折',S=>{S.big.m=Math.round(S.big.m*.7);return'对方说，合作愉快。';}],['不降',S=>{if(rnd(S)<.5){S.y2.held=1;return'又过了两周，他们什么也没说，钱照付。';}bigEnd(S,'大公司不续了');return'月底，对方停了所有账号，走得很客气。';}]]},
+ petition:{t:'老用户联名来信',b:S=>{const g=S.y2.pet,c=cheapest(S);return g.ids.length+' 个人签了名：「'+c.n+' 只要 '+E.yen(c.price)+'，我们平均付你 '+E.yen(g.avg)+'。降价，不然一起走。」';},c:[['给所有老用户降两成五',S=>{for(const u of S.users)if(u.st==='paid'&&!u.life)u.price=Math.max(3,Math.round(u.price*.75));S.prod.trust=Math.min(100,S.prod.trust+3);petDone(S,0);return'群里一片叫好。下个月的收入少了一截。';}],['不降，写一封长信讲清楚',S=>{S.energy=cl(S.energy-8,5,100);const n=petDone(S,1);return'你写了三个晚上。最后走了 '+n+' 个。';}],['换成年付：付十个月，用一年',S=>{const g=S.y2.pet;let v=0,k=0;for(const u of S.users)if(g.ids.includes(u.id)&&!u.ann&&rnd(S)<(g.real.includes(u.id)?.2:.4)){u.ann=1;u.next=S.day+365;v+=u.price*10;k++;}book(S,'rev',net(S,v));const n=petDone(S,.8);return k+' 个人换了年付，先到手 '+E.yen(v)+'，明年才会再付。走了 '+n+' 个。';}]]},
+ troll:{t:'一封律师函',b:S=>'一家你没听说过的公司说，你的「'+D.PROB[S.prod.pid].f[S.prod.pos.feat]+'」侵犯了他们 2009 年的一项专利。「支付 $9,500 即可获得授权。」查了一下，这家公司没有产品，只有律师。',c:[['付 $9,500，了结它',S=>{book(S,'other',-9500);S.y2.tr=-9500;S.suit={d:S.day+75+Math.floor(rnd(S)*40),k:'again'};return'他们当天就回了信，很有礼貌。';}],['请律师回函，$4,000',S=>{book(S,'other',-4000);S.y2.tr=-4000;S.energy=cl(S.energy-6,5,100);S.suit={d:S.day+50+Math.floor(rnd(S)*40),k:'fight'};return'律师说，接下来就是等。';}],['不理它',S=>{S.suit={d:S.day+50+Math.floor(rnd(S)*40),k:'ignore'};return'信放进了抽屉。';}]]},
+ helper:{t:'有个老用户想来帮你',b:S=>'「我用了你的产品快一年，闭着眼都会用。每周二十小时，每月 $3,200，回用户、看 Agent 交的活，行吗？」',c:[['请',S=>{S.help={pay:3200,d:S.day,end:S.day+110+Math.floor(rnd(S)*130)};S.energy=cl(S.energy-5,5,100);log(S,'help','请了第一个帮手，每月 $3,200');return'你第一次给别人讲自己是怎么做事的，讲了整整两天。';}],['不请，一个人挺好',S=>'「理解，需要的时候叫我。」']]}
+});
+const cheapest=S=>S.world[S.prod.pid].comps.filter(c=>!c.big&&c.price>0).sort((a,b)=>a.price-b.price)[0];
+const dealV=S=>Math.round(cl(E.mrr(S)*.3,900,9000)/50)*50;
+function port(S,first){const P=S.prod,i=S.y2.pi,w=Math.round(S.world[P.pid].diff[i]*(.8+.35*P.f[i].l));S.port={i,left:w,tot:w,due:S.day+45};P.q=P.q.filter(x=>x!=='port');if(first)P.q.unshift('port');}
+function deal(S,wait){S.big={m:S.y2.dm,d:S.day,wait,inv:[],st:0,down:S.down,got:0};log(S,'deal','签了一家大公司，每月 '+E.yen(S.y2.dm));}
+function bigEnd(S,t){const b=S.big;S.big=null;S.y2.big={got:b.got,st:b.st,days:S.day-b.d,end:t};S.y2.inv=(S.y2.inv||[]).concat(b.inv);log(S,'deal',t);}
+// 联名的人里，只有一部分真的会走：按同一个公式算，对手对他确实更划算的那些
+function petition(S){const P=S.prod,W=S.world[P.pid],seg=D.SEGS[D.PROB[P.pid].seg],tr=P.trust/100,ps=S.users.filter(u=>u.st==='paid'&&!u.life&&u.price>0),c=cheapest(S);if(!c||ps.length<40)return 0;const avg=ps.reduce((a,u)=>a+u.price,0)/ps.length;if(c.price>avg*.65)return 0;
+ const sc=ps.map(u=>[u,churnP(S,u,W.subs[u.sub],E.exper(P,W.subs[u.sub]),tr,W.comps,seg)]).sort((a,b)=>b[1]-a[1]),g=sc.slice(0,Math.ceil(ps.length*.3));S.y2.pet={avg:Math.round(avg),ids:g.map(x=>x[0].id),real:g.filter(x=>x[1]>.1).map(x=>x[0].id)};return 1;}
+function petDone(S,k){const g=S.y2.pet;let n=0;if(k)S.users=S.users.filter(u=>{if(!g.ids.includes(u.id)||u.st!=='paid'||u.ann)return true;if(rnd(S)<k*(g.real.includes(u.id)?.5:.04)){n++;gone(S,u,'price');return false;}return true;});S.y2.pets=(S.y2.pets||[]).concat({n:g.ids.length,real:g.real.length});S.y2.pet=null;return n;}
+function year2(S){const P=S.prod;if(S.over||!P||P.live<0)return;const Y=S.y2=S.y2||{next:300+Math.floor(rnd(S)*25),dr:285+Math.floor(rnd(S)*60),seen:{},drift:[]},pd=D.PROB[P.pid];
+ for(const v of[...(Y.inv||[])])if(S.day>=v.d){Y.inv.splice(Y.inv.indexOf(v),1);book(S,'rev',v.v);Y.big.got+=v.v;}
+ // 大家在意的东西会变。没有通知，只有继续聊天的人听得出来
+ if(S.day>=Y.dr){Y.dr=S.day+210+Math.floor(rnd(S)*90);const W=S.world[P.pid];W.subs.forEach((s,i)=>{const from=s.w.indexOf(Math.max(...s.w)),ord=[0,1,2,3,4].filter(j=>j!==from).sort((a,b)=>s.w[a]-s.w[b]),to=ord[Math.floor(rnd(S)*3)];s.dr={to,n:5};if(i===P.pos.sub)Y.drift.push({d:S.day,from,to,pid:P.pid,sub:i});});}
+ if(E.date(S).d===1)for(const s of S.world[P.pid].subs)if(s.dr&&s.dr.n-->0)s.w=s.w.map((x,i)=>x*.83+(i===s.dr.to?.17:0));
+ // 限期重写
+ if(S.port&&S.day>=S.port.due){const i=S.port.i;S.port=null;P.q=P.q.filter(x=>x!=='port');P.f[i].l=0;P.f[i].p=0;P.trust=Math.max(0,P.trust-9);S.tix+=S.users.length*.12;Y.miss=(Y.miss||0)+1;log(S,'port','旧接口关了，「'+pd.f[i]+'」用不了了');msg(S,{t:'「'+pd.f[i]+'」用不了了',b:'旧接口今天关了。用户一早就发现了，比你早。',big:1});}
+ // 大客户：每月对一次条款，钱按账期到
+ const B=S.big;if(B){S.tix+=.3;for(const v of[...B.inv])if(S.day>=v.d){B.inv.splice(B.inv.indexOf(v),1);book(S,'rev',v.v);B.got+=v.v;}
+  if(E.date(S).d===1&&S.day-B.d>20){const why=S.down-B.down>1?'故障超过了一天':S.tix>15?'没回的工单超过了十五条':P.bugs>12?'已知毛病超过了十二个':'';B.down=S.down;B.inv.push({d:S.day+B.wait,v:net(S,B.m)*(why?.5:1)});if(why){B.st++;if(B.st>=3){bigEnd(S,'大公司按条款终止了合同');P.trust=Math.max(0,P.trust-6);msg(S,{t:'大公司终止了合同',b:'第三次了。对方的邮件只有一行，附了第九页的扫描件。',big:1});}else msg(S,{t:'大公司扣了一半的钱',b:'这个月'+why+'。这是第 '+B.st+' 次。',big:1});}}}
+ // 帮手早晚会走
+ if(S.help&&S.day>=S.help.end){const d=S.day-S.help.d;S.help=null;Y.help=(Y.help||0)+d;S.tix+=14;log(S,'help','帮手走了');msg(S,{t:'帮手要走了',b:'「我找到全职工作了。」做了 '+d+' 天。很多事只有他知道怎么弄，你花了几天才重新接上。',big:1});}
+ if(S.suit&&S.day>=S.suit.d){const k=S.suit.k;S.suit=null;const pay=(v,t,b)=>{book(S,'other',-v);Y.tr-=v;msg(S,{t,b,big:1});log(S,'troll',t);};Y.tr=Y.tr||0;
+  if(k==='again'){if(rnd(S)<.5)pay(7000,'又来了一封律师函，付了 $7,000','换了个公司名，同一个地址。上次的和解协议里有一条，再来一次你也没法不认。');}
+  else if(k==='fight'){if(rnd(S)<.3)pay(8500,'专利的事和解了，付了 $8,500','对方没有撤。律师说再打下去更贵。');else{msg(S,{t:'专利的事了结了',b:'对方撤回了，没有解释。',quiet:1});log(S,'troll','律师函撤回了');}}
+  else if(rnd(S)<.4)pay(21000,'对方真的起诉了，花了 $21,000','你没有回过信，法院按你默认处理。律师费加和解，都是你的。');}
+ if(S.day<Y.next||S.eventCd>0||S.sick||S.msgs.some(m=>m.ev&&m.ans==null))return;
+ const m=E.mrr(S),ago=k=>S.day-(Y.seen[k]??-999),ok=[];
+ if(S.big&&S.day-S.big.d>=180&&!S.big.rn)ok.push('renew');else{
+  if(!S.port&&ago('port')>170&&m>4500&&P.f.some(f=>f.l>1))ok.push('port');
+  if(!S.big&&!Y.seen.deal&&E.paid(S)>=35&&m>3500)ok.push('deal');
+  if(ago('petition')>190&&E.paid(S)>=40&&petition(S))ok.push('petition');
+  if(!Y.seen.troll&&m>8000)ok.push('troll');
+  if(!S.help&&ago('helper')>260&&m>6000&&E.total(S)>=7)ok.push('helper');}
+ if(!ok.length){Y.next=S.day+7;return;}
+ const k=ok[Math.floor(rnd(S)*ok.length)];if(k==='renew')S.big.rn=1;Y.seen[k]=S.day;Y.next=S.day+30+Math.floor(rnd(S)*25);S.eventCd=11;
+ if(k==='port'){const c=[0,1,2,3,4].filter(i=>P.f[i].l>1);Y.pi=c[Math.floor(rnd(S)*c.length)];}ask(S,k);}
 const loose=(S,r)=>S.slots.some(a=>a&&a.role===r&&(a.auto===2||S.del.team||(a.tier===0&&a.auto===1)));
 const cashy=(S,a,b)=>S.pol.msg.lean==='cash'?a:b;
-const AUTOANS={buyout:['msg',1],est:['book',0],file:['book',0],irs:['book',S=>S.cash>S.irs.b*2.5?0:1],loan:['book',0],custom:['msg',S=>cashy(S,0,1)],kol:['mkt',0],gigbig:['msg',1],ltd:['msg',S=>cashy(S,0,1)],whale:['prod',1],wipe:['team',0],promise:['team',1],spam:['team',1],angel:['msg',S=>cashy(S,0,1)],aim:['msg',0],job:['msg',1],rent:['msg',0],breach:['prod',1],sell:['msg',1],algo:['mkt',0],praise:['msg',0]};
+const AUTOANS={buyout:['msg',1],est:['book',0],file:['book',0],irs:['book',S=>S.cash>S.irs.b*2.5?0:1],loan:['book',0],custom:['msg',S=>cashy(S,0,1)],kol:['mkt',0],gigbig:['msg',1],ltd:['msg',S=>cashy(S,0,1)],whale:['prod',1],wipe:['team',0],promise:['team',1],spam:['team',1],angel:['msg',S=>cashy(S,0,1)],aim:['msg',0],job:['msg',1],rent:['msg',0],breach:['prod',1],sell:['msg',1],algo:['mkt',0],praise:['msg',0],port:['prod',0],deal:['msg',0],renew:['msg',0],petition:['msg',0],troll:['book',0],helper:['team',S=>0]};
 const sellV=S=>Math.round(E.mrr(S)*(16+S.prod.trust*.16)/1000)*1000;
 function ask(S,k){const e=EV[k],m=msg(S,{t:e.t,b:e.b(S),ev:k,ch:e.c.map(x=>x[0]),big:1});const[own,c]=AUTOANS[k]||['msg',0];
  if(!S.del[own]){S.pop='ask';return;}
@@ -376,6 +424,7 @@ function steady(S,o){const P=S.prod,W=S.world[P.pid],seg=D.SEGS[D.PROB[P.pid].se
 E.retro=S=>{const r={end:S.over,day:S.day,mrr:E.mrr(S),paid:E.paid(S),cash:S.cash,goal:S.goal};const q={};let pitchFirst=0,hi=0;
  for(const n of S.notes){if(n.qa.length&&D.RX.pitch.test(n.qa[0][0]))pitchFirst++;}
  r.talked=S.notes.length+(S.atalk||0);r.del=S.dl;r.autos=S.autos;r.leak=S.leak;r.down=S.down;r.downN=S.downN;r.eco=S.eco.h;r.cred=S.credPaid;r.endCred=S.endCred||0;r.debt=S.prod?S.prod.debt||0:0;r.card=S.cardLost||0;r.taxPen=S.taxPen;r.taxLost=S.taxLost;r.endTax=S.endTax;r.pitchFirst=pitchFirst;const nice=[];for(const n of S.notes)for(const[a,b]of n.qa)if(D.RX.pitch.test(a)&&!D.RX.cold.test(b))nice.push([n.name,b,n.day]);r.nice=nice;
+ {const Y=S.y2;if(Y)r.y2={drift:(Y.drift||[]).filter(x=>S.prod&&x.pid===S.prod.pid),miss:Y.miss||0,pets:Y.pets||[],tr:Y.tr||0,troll:Y.seen.troll!=null,big:S.big?{got:S.big.got,st:S.big.st,days:S.day-S.big.d,due:S.big.inv.reduce((a,v)=>a+v.v,0)}:Y.big||null,help:(Y.help||0)+(S.help?S.day-S.help.d:0)};}
  if(!S.prod)return r;const P=S.prod,pr=D.PROB[P.pid],W=S.world[P.pid];
  const all=D.PROBS.map(p=>{const w=S.world[p.id];return[p.id,Math.max(...w.subs.map(s=>s.pain)),w.pain];});r.rank=all.slice().sort((a,b)=>b[2]-a[2]).findIndex(x=>x[0]===P.pid)+1;r.pain=W.subs.map(s=>s.pain);r.subs=D.SEGS[pr.seg].subs.map(s=>s[0]);r.n=W.subs.map(s=>s.n);r.wtp=W.subs.map(s=>Math.round(s.wtp));r.w=W.subs.map(s=>s.w);r.same=D.PROBS.filter(p=>p.seg===pr.seg).map(p=>[p.name,S.world[p.id].pain,p.id===P.pid]);
  if(P.live>=0){let v=0;for(const k in S.fun)if(k!=='friends'&&k!=='outreach')v+=S.fun[k].v;const months=Math.max(1,(S.day-P.live)/30),pm=v/months+((S.fun.outreach||{sign:0}).sign/months)/.03;const vis=mix(S,P.pos.sub,.5).map(x=>x*pm);r.vpm=pm;

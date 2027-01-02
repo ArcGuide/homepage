@@ -35,7 +35,14 @@ E.create=(scen,seed)=>{const c=D.SCEN[scen],S={v:1,seed,rs:E.hash('p'+seed),scen
  return S;};
 // 托管：del 开关，pol 方针，dl 各板块托管天数，know 托管聊来的印象（玩家看不到），autos 自动替你做的决定
 E.TABS=['people','prod','mkt','team','sup','book','msg'];
-E.mig=S=>{if(!S.del)Object.assign(S,{del:{},pol:{},dl:{},know:{},autos:[],atalk:0,leak:0,drag:0});
+// 每座城、每门生意自己的脾气。用单独的随机数，老存档补上也不影响别的
+const BIZ_PAY={shop:.75,creator:.35,food:.85,coach:.5,dev:.3,pro:.95,exam:.02};
+function deep(S){const R={rs:E.hash('deep'+S.seed)};for(const p of D.PROBS){const W=S.world[p.id],b=rnd(R)<BIZ_PAY[p.seg]?1:0,base=b?2.1+rnd(R)*1.1:.2+rnd(R)*.5,el=b?.36+rnd(R)*.14:.13+rnd(R)*.05;
+  W.biz=b;W.rush=cl(.1+W.pain*.6+nrm(R)*.25,0,1);W.ripe=rnd(R)<.28?150+Math.floor(rnd(R)*250):0;W.subs.forEach((s,i)=>{s.sg=base*(i===1?1.1:1);s.el=el;s.rp=W.ripe>S.day?.7:1;});}
+ S.tr={};S.tr0={};for(const k of['community','content','outreach','social','ads']){const a=S.day?1:cl(Math.exp(nrm(R)*.85),.22,3);S.tr0[k]=a;S.tr[k]=cl(Math.exp(nrm(R)*.8),.28,2.8);}S.cut={d:rnd(R)<.65?240+Math.floor(rnd(R)*330):9999};}
+// 渠道两年里慢慢变好或变差
+E.trend=(S,k)=>!S.tr||!S.tr[k]?1:S.tr0[k]*Math.exp(Math.log(S.tr[k])*cl((S.day-60)/450,0,1))*((S.chx||{})[k]||1);
+E.mig=S=>{if(!S.tr)deep(S);if(!S.del)Object.assign(S,{del:{},pol:{},dl:{},know:{},autos:[],atalk:0,leak:0,drag:0});
  if(!S.sup){S.sup={ai:1,host:0,pay:0,mail:0,bk:0};S.mov={};S.ven={};S.down=0;S.downN=0;S.cred=0;S.credPaid=0;S.hold=[];S.eco={v:nrm(S)*.3,h:[]};
   for(const k in D.SUP)S.ven[k]=D.SUP[k].v.map(x=>{const v={p:(x.p||1)*(.88+rnd(S)*.24),q:x.q?cl(x.q+nrm(S)*.025,.5,1.2):1,s:(x.s||0)*(.6+rnd(S)*.8),dn:0,hist:[]};for(let d=-180;d<0;d++)if(rnd(S)<v.s)v.hist.push(d);return v;});}
  if(S.prod&&!S.prod.pro)Object.assign(S.prod,{debt:20,free:0,fr:0,pro:{on:0,price:Math.round(D.PROB[S.prod.pid].w*2.2),g:[0,0,0,0,1]}});
@@ -60,14 +67,17 @@ function takeover(S){let b=null;for(const p of D.PROBS){const w=S.world[p.id];co
 E.cost=(S,i)=>{const P=S.prod,l=P.f[i].l;if(l>=3)return 0;const tot=P.f.reduce((a,f)=>a+f.l,0);return S.world[P.pid].diff[i]*[1,1.25,1.9][l]*(1+.05*tot);};
 const fitOf=(w,l)=>{let s=0;for(let i=0;i<5;i++)s+=w[i]*LV[l[i]];return s;};
 // base=1：只看基础版，被划进专业版的功能当作没有
-E.exper=(P,sub,base)=>(P.aiq||1)*fitOf(sub.w,P.f.map((f,i)=>base&&P.pro&&P.pro.on&&P.pro.g[i]?0:f.l))*(1-.55*(1-Math.exp(-P.bugs/28)))*(.74+.26*P.polish/100);
+E.exper=(P,sub,base)=>(P.aiq||1)*(sub.rp||1)*fitOf(sub.w,P.f.map((f,i)=>base&&P.pro&&P.pro.on&&P.pro.g[i]?0:f.l))*(1-.55*(1-Math.exp(-P.bugs/28)))*(.74+.26*P.polish/100);
 // 一个人眼里的价值（元/月）。你和对手用的是同一个公式。
 const worth=(wtp,pain,ex,trust)=>wtp*Math.pow(pain/.6,1.4)*ex*1.55*(.6+.4*trust);
-E.choice=(wtp,pain,sub,ex,trust,price,comps)=>{const s=wtp*.17,me=Math.exp(cl((worth(wtp,pain,ex,trust)-price)/s,-9,9));let o=Math.exp(.12*wtp/s);
- for(const c of comps)o+=c.brand*1.5*Math.exp(cl((worth(wtp,pain,fitOf(sub.w,c.l)*c.q,.35+c.brand*.65)-c.price)/s,-9,9));return me/(me+o);};
+// 便宜得离谱，会让人怀疑靠不靠谱。公司掏钱时尤其如此；信任高了会好一些
+const cheap=(wtp,sub,trust,price,comps)=>{if(!sub.sg)return 1;const l=comps.filter(c=>c.price>0).map(c=>c.price).sort((a,b)=>a-b),ref=.4*(l.length?l[l.length>>1]:wtp*.8)+.5*wtp;return cl(1-sub.sg*Math.max(0,.8-price/ref)*(1.15-.5*trust),.15,1);};
+E.cheap=cheap;
+E.choice=(wtp,pain,sub,ex,trust,price,comps)=>{if(price>wtp*4)return 0;const s=wtp*(sub.el||.17),me=Math.exp(cl((worth(wtp,pain,ex,trust)*cheap(wtp,sub,trust,price,comps)-price)/s,-9,9));let o=Math.exp(.12*wtp/s);
+ for(const c of comps)o+=c.brand*1.5*Math.exp(cl((worth(wtp,pain,fitOf(sub.w,c.l)*(sub.rp||1)*c.q,.35+c.brand*.65)-c.price)/s,-9,9));return me/(me+o);};
 const activ=(ex,pain)=>cl(.06+.95*ex*(pain+.12),.03,.85);
-const churnP=(S,u,sub,ex,tr,comps,seg)=>{const wt=u.wtp*(S.eco?wm(S):1),s=wt*.17,mine=worth(wt,u.pain,ex,tr)-u.price;let alt=0;for(const c of comps)alt=Math.max(alt,(worth(wt,u.pain,fitOf(sub.w,c.l)*c.q,.35+c.brand*.65)-c.price)*Math.min(1,c.brand+.3));
- return cl(.012+(seg.churn||0)+.42*sig((alt-mine)/s-1.3)+Math.min(.12,(S.tix/(S.users.length+15))*.12),0,.7);};
+const churnP=(S,u,sub,ex,tr,comps,seg)=>{const wt=u.wtp*(S.eco?wm(S):1),s=wt*(sub.el||.17),mine=worth(wt,u.pain,ex,tr)*Math.sqrt(cheap(wt,sub,tr,u.price,comps))-u.price;let alt=0;for(const c of comps)alt=Math.max(alt,(worth(wt,u.pain,fitOf(sub.w,c.l)*(sub.rp||1)*c.q,.35+c.brand*.65)-c.price)*Math.min(1,c.brand+.3));
+ return cl(.012+(seg.churn||0)+.42*sig((alt-mine)/s-1.3)+Math.min(.12,(S.tix/(S.users.length+15))*.12)+.97*sig((u.price-Math.max(worth(wt,u.pain,ex,tr),wt*.5)-wt*.9)/(wt*.15)),0,.98);};
 
 /* ---------- 人 ---------- */
 function person(S,segId){const seg=D.SEGS[segId],i=Math.floor(rnd(S)*6),first=!S.people.concat(S.notes).some(p=>p.seg===segId&&p.por===i),[nm,gd]=seg.people[i];
@@ -82,21 +92,23 @@ const hurt=(p,id)=>p.h&&p.h[id]?true:p.pain[id]>.53;
 E.ask=(S,p,q,pid)=>{if(p.left<=0||p.done)return null;p.left--;let a='';const R=()=>rnd(S);
  if(p.to==='churn'&&D.XQS[q]){a=exitAns(S,p,q);p.qa.push([D.XQS[q].t,a]);return a;}
  const pr=D.PROB[pid],W=S.world[pid],s=W.subs[p.sub],pain=p.pain[pid],wtp=s.wtp*p.wf,need=p.need[pid],pol=p.pitched?p.polite:0;
- if(q==='top'){const l=D.PROBS.filter(x=>x.seg===p.seg).map(x=>[x,p.pain[x.id]+nrm(S)*.05]).sort((a,b)=>b[1]-a[1])[0],ex=l[1]>.52?pick(S,l[0].hi):'';if(ex){(p.h=p.h||{})[l[0].id]=1;(p.sd=p.sd||[]).push(ex);}a=ex?ex+'就是'+l[0].name+'这摊事。':l[1]>.34?'也说不上头疼……'+l[0].name+'？偶尔烦一下。':'还好吧，这行就这样，习惯了。';}
+ if(q==='top'){const l=D.PROBS.filter(x=>x.seg===p.seg).map(x=>[x,p.pain[x.id]+nrm(S)*.05]).sort((a,b)=>b[1]-a[1])[0],ex=l[1]>.52?pick(S,l[0].hi):'';if(ex){(p.h=p.h||{})[l[0].id]=1;(p.sd=p.sd||[]).push(ex);}if(ex&&!p.qa.length&&!p.pid)p.askPid=l[0].id;a=ex?ex+'就是'+l[0].name+'这摊事。':l[1]>.34?'也说不上头疼……'+l[0].name+'？偶尔烦一下。':'还好吧，这行就这样，习惯了。';}
  else if(q==='last'){const h=hurt(p,pid);a=h?(l=>pick(S,l.length?l:pr.hi))(pr.hi.filter(x=>!(p.sd||[]).includes(x))):pol>R()+.1?pick(S,['有啊，经常有。','嗯嗯，会碰到的，你说得对。','碰到过的，具体……一下想不起来了。']):pick(S,pr.lo);}
  else if(q==='now'){a=hurt(p,pid)&&pain*(.75+.25*p.wf)>.47?pr.now[0]:pr.now[1];}
  else if(q==='step'){a=(pain<.36?'非要说的话……':'')+pr.step[need];}
- else if(q==='tried'){const c=pick(S,W.comps);let miss=c.l[need]<2;a=pain<.3?'没试过，没到那个份上。':miss?'用过'+c.n+'，'+c.price+' 一个月。'+'可「'+pr.f[need]+'」这块'+(c.l[need]?'做得太糙':'压根没有')+'，用两周就停了。':'现在就在用'+c.n+'，还行。'+(p.wf<1?'就是贵了点。':'懒得换。');}
+ else if(q==='tried'){const c=pick(S,W.comps);let miss=c.l[need]<2;a=pain<.3?'没试过，没到那个份上。':miss?'用过'+c.n+'，'+c.price+' 一个月。'+'可「'+pr.f[need]+'」这块'+(c.l[need]?'做得太糙':'压根没有')+'，用两周就停了。':'现在就在用'+c.n+'，还行。'+(p.wf<1?'就是贵了点。':'懒得换。');if(R()<W.rush*.55)a+='最近来问这事的，你不是第一个。';else if(s.rp<1&&R()<.6)a+='现在的 AI 弄这个，十次错三次。';}
  else if(q==='idea'){p.pitched=true;a=R()<.82?pick(S,D.POLITE.idea):pain<.3?pick(S,D.POLITE.cold):pick(S,D.POLITE.meh);}
  else if(q==='use'){p.pitched=true;a=R()<.85?pick(S,D.POLITE.use):pick(S,D.POLITE.meh);}
  else if(q==='price'){const v=wtp*(p.pitched?1.1+R()*.9:.5+R()*1.3);a=pick(S,['一个月 ','怎么也得值 ','大概……'])+Math.max(5,Math.round(v/5)*5)+(pick(S,[' 块吧，没仔细想。',' 左右？看效果。',' 吧，随口说的。']));}
  else if(q==='want'){a='最好有「'+pr.f[R()<.62?4:Math.floor(R()*5)]+'」，那就厉害了。'+(R()<.4?'对了，再做个手机版。':'');}
- else if(q==='deposit'){const price=E.prePrice(S,pid),pp=pain>.42?E.choice(wtp,pain,s,.72,.5,price,W.comps)*.85:0;const has=S.prod&&S.prod.pid===pid;
-  if(!has){a='你连做不做都还没定呢，定了再来找我。';}else if(R()<pp){book(S,'presale',price);p.paid=true;if(S.prod.live>=0){const ex=p.uid&&S.users.find(u=>u.id===p.uid),u=ex||mkUser(S,p.sub,'pre',{name:p.name,pain,wtp});Object.assign(u,{st:'paid',price,dp:S.day,next:S.day+30});if(!ex)S.users.push(u);fun(S,'pay',ex?ex.src:'direct',1);if(!ex)fun(S,'sign','direct',1);a='行，'+price+' 是吧？转你了。我今晚就用上。';}else{S.pre.push({name:p.name,sub:p.sub,day:S.day,amt:price,pain,wtp});a='行，'+price+' 是吧？转你了。快点做啊，我等着用。';}log(S,'pre',p.name+(S.prod.live>=0?' 当面付了第一个月 ':' 付了订金 ')+E.yen(price));}
-  else if(has&&S.prod.live>=0)a=pick(S,['我先自己试试看，不急着付。','最近手头有点紧，过阵子再说。','我得跟合伙人商量一下。','先不了，不过真的很支持你！']);
-  else a=pick(S,['这个……等你做出来我看看再说。','最近手头有点紧，做好了叫我。','我得跟合伙人商量一下。','先不了，不过真的很支持你！']);}
+ else if(q==='deposit'){const price=E.prePrice(S,pid),pp=pain>.42?E.choice(wtp,pain,s,.72,.5,price,W.comps)*.6:0;const has=S.prod&&S.prod.pid===pid;
+  if(p.uid&&S.users.some(u=>u.id===p.uid&&u.st==='paid'))a='我已经在付了呀。你查一下？';else if(!has){a='你连做不做都还没定呢，定了再来找我。';}else if(R()<pp){book(S,'presale',price);p.paid=true;if(S.prod.live>=0){const ex=p.uid&&S.users.find(u=>u.id===p.uid),u=ex||mkUser(S,p.sub,'pre',{name:p.name,pain,wtp});Object.assign(u,{st:'paid',price,dp:S.day,next:S.day+30});if(!ex)S.users.push(u);fun(S,'pay',ex?ex.src:'direct',1);if(!ex)fun(S,'sign','direct',1);a='行，'+price+' 是吧？转你了。我今晚就用上。';}else{S.pre.push({name:p.name,sub:p.sub,day:S.day,amt:price,pain,wtp});a='行，'+price+' 是吧？转你了。快点做啊，我等着用。';}log(S,'pre',p.name+(S.prod.live>=0?' 当面付了第一个月 ':' 付了订金 ')+E.yen(price));}
+  else if(has&&cheap(wtp,s,.3,price,W.comps)<.72&&R()<.6)a='这么便宜？那出了事谁管？我再看看。';
+  else if(has&&S.prod.live>=0)a=pick(S,['我先自己试试看，不急着付。','最近手头有点紧，过阵子再说。','我得跟合伙人商量一下。','先不了，不过真的很支持你！','我刚给别的软件续了一年，现在再加一个，说不过去。','等这阵子忙完吧，现在学不进新东西。','你这个能用多久？我怕用熟了你就不做了。','我再看两家，看完给你个准话。']);
+  else a=pick(S,['这个……等你做出来我看看再说。','最近手头有点紧，做好了叫我。','我得跟合伙人商量一下。','先不了，不过真的很支持你！','我刚给别的软件续了一年，现在再加一个，说不过去。','等这阵子忙完吧，现在学不进新东西。','你这个能用多久？我怕用熟了你就不做了。','我再看两家，看完给你个准话。']);}
  else if(q==='intro'){if(R()<pain*1.05-.1){S.talk.book+=1.6;a='我认识两个，比我还头疼这事。我把你推给他们。';}else a=pick(S,['我想想啊，回头发你。','行，有合适的我跟你说。']);}
  p.qa.push([q==='deposit'&&S.prod&&S.prod.pid===pid&&S.prod.live>=0?'现在就付一个月，用起来，行吗？':D.QS[q].t,a,q==='top'||q==='intro'?null:pid]);return a;};
+E.raise=S=>{const P=S.prod,W=S.world[P.pid],again=S.raised&&S.day-S.raised<270;let n=0,lost=0,up=0;S.users=S.users.filter(u=>{if(u.st!=='paid'||u.life||u.ann||u.price>=P.price||u.pl===1)return true;const k=P.price/u.price-1;n++;if(rnd(S)<cl(k*(W.biz?.1:.38)*(again?2.2:1)*(1.3-.6*P.trust/100),0,.7)){gone(S,u,'price');lost++;S.mf=S.mf||{v:0,sign:0,pay:0,lost:0};S.mf.lost++;return false;}up++;u.price=P.price;return true;});if(n){P.trust=Math.max(0,P.trust-(again?11:4));S.tix+=n*.15;S.raised=S.day;log(S,'raise','给 '+n+' 个老用户涨了价，当场走了 '+lost+' 个');}return{n,lost};};
 E.prePrice=(S,pid)=>S.prod&&S.prod.pid===pid?S.prod.price:D.PROB[pid].w;
 function whyGone(S,u){const P=S.prod,W=S.world[P.pid],s=W.subs[u.sub],pr=D.PROB[P.pid];const c=[['need',cl(.62-u.pain)*2.6]];
  let mi=0,mv=0;for(let i=0;i<5;i++){const v=s.w[i]*(1-LV[P.f[i].l]);if(v>mv){mv=v;mi=i;}}c.push(['feat',mv*2.4]);c.push(['bug',1-Math.exp(-P.bugs/28)]);const wv=worth(u.wtp,u.pain,E.exper(P,s),P.trust/100);c.push(['price',cl((u.price-wv)/u.wtp,0,1.2)]);
@@ -156,12 +168,18 @@ E.repay=(S,v)=>{v=Math.min(v,S.cred,Math.max(0,S.cash));if(v<=0)return 0;S.cred-
 // 对手是公司：有打法，有跑道，会融资，会倒闭
 const firm=(S,c)=>{if(!c.st){c.st=pick(S,['price','feat','brand']);c.mo=c.big?999:5+Math.floor(rnd(S)*26);}return c;};
 E.firms=S=>{for(const c of S.world[S.prod.pid].comps)firm(S,c);};
-function firms(S,id,W){const np=E.paid(S),pr=D.PROB[id];for(const c of[...W.comps]){firm(S,c);if(c.big)continue;
+// 对手看着你：你靠便宜抢人，他们就跟；你只靠一个渠道，他们就来这个渠道
+const NEWCO=['Fable Labs','Hatchet','Lumen Desk','Otterly','Plainwork','Quillbox','Tugboat','Woodpecker'];
+function react(S,W){const P=S.prod,np=E.paid(S);if(np<25)return;const cs=W.comps.filter(c=>!c.big&&c.price>0);
+ for(const c of cs)if(P.price<c.price*.62&&rnd(S)<.2+(c.st==='price'?.15:0)){c.price=Math.max(4,Math.round(P.price*(.85+rnd(S)*.3)));msg(S,{t:c.n+' 把价格降到了你旁边',b:'现在 '+E.yen(c.price)+' 一个月。他们的邮件里说：「不用再为便宜将就了。」',rival:1,big:1});log(S,'react',c.n+' 跟着你降了价');break;}
+ const f=Object.entries(S.fun).filter(([k])=>['community','content','outreach','social','ads'].includes(k)).map(([k,x])=>[k,x.sign-((S.fun0||{})[k]||0)]).sort((a,b)=>b[1]-a[1]),t=f.reduce((a,x)=>a+x[1],0);S.fun0={};for(const k in S.fun)S.fun0[k]=S.fun[k].sign;
+ if(cs.length&&t>25&&f[0][1]/t>.72&&((S.chx||{})[f[0][0]]||1)>.5&&rnd(S)<.2){const k=f[0][0],c=pick(S,cs);S.chx=S.chx||{};S.chx[k]=(S.chx[k]||1)*.72;msg(S,{t:c.n+' 出现在了你的地盘',b:'「'+D.CHANS[k].name+'」里，到处都是他们的人。来找你的人少了。',rival:1,big:1});log(S,'react',c.n+' 来抢「'+D.CHANS[k].name+'」了');}}
+function firms(S,id,W){const np=E.paid(S),pr=D.PROB[id];react(S,W);for(const c of[...W.comps]){firm(S,c);if(c.big)continue;
   if(c.st==='price'&&np>20&&rnd(S)<.14&&c.price>7){c.price=Math.max(5,Math.round(c.price*.84));msg(S,{t:c.n+' 又降价了',b:'现在 '+E.yen(c.price)+' 一个月。',rival:1,quiet:1});}
   if(c.st==='brand'&&rnd(S)<.2)c.brand=cl(c.brand+.045,0,.92);if(c.st==='feat'&&rnd(S)<.1)upComp(S,W,c);
   if(--c.mo<=0){if(rnd(S)<.5+.2*S.eco.v){c.mo=14+Math.floor(rnd(S)*10);c.brand=cl(c.brand+.14,0,.92);c.sp*=1.3;msg(S,{t:c.n+' 拿到了融资',b:'官网换了新的，招聘页上多了十一个岗位。',rival:1,big:1});log(S,'fund',c.n+' 拿到融资');}
-   else if(W.comps.length>1){W.comps.splice(W.comps.indexOf(c),1);S.dead={n:c.n,u:Math.round(25+c.brand*150*rnd(S)+20)};log(S,'dead',c.n+' 关门了');if(!S.msgs.some(m=>m.ev&&m.ans==null))ask(S,'buyout');else msg(S,{t:c.n+' 关门了',b:'网站上只剩一封告别信。',rival:1});}else c.mo=8;}}
- if(W.comps.length<6&&rnd(S)<.04+.03*Math.max(0,S.eco.v)){const nm=pick(S,['Fable Labs','Hatchet','Lumen Desk','Otterly','Plainwork','Quillbox','Tugboat','Woodpecker'].filter(n=>!W.comps.some(c=>c.n===n))),mid=W.comps.map(c=>c.price).filter(Boolean).sort((a,b)=>a-b);const c=firm(S,{n:nm,l:[0,1,2,3,4].map(()=>wpick(S,[.25,.4,.25,.1])),price:Math.max(7,Math.round((mid[mid.length>>1]||pr.w)*(.6+rnd(S)*.5))),brand:.08+rnd(S)*.2,q:.75+rnd(S)*.2,sp:1+rnd(S)*.6});W.comps.push(c);msg(S,{t:'来了个新对手：'+nm,b:'「'+D.STRAT[c.st]+'」的路子，'+E.yen(c.price)+' 一个月。',rival:1});}}
+   else if(W.comps.length>1){W.comps.splice(W.comps.indexOf(c),1);S.dead={n:c.n,p:c.price,u:Math.round(25+c.brand*150*rnd(S)+20)};log(S,'dead',c.n+' 关门了');if(!S.msgs.some(m=>m.ev&&m.ans==null))ask(S,'buyout');else msg(S,{t:c.n+' 关门了',b:'网站上只剩一封告别信。',rival:1});}else c.mo=8;}}
+ if(W.comps.length<7&&rnd(S)<.02+.13*(W.rush||0)+.03*Math.max(0,S.eco.v)){const nm=pick(S,NEWCO.filter(n=>!W.comps.some(c=>c.n===n))),mid=W.comps.map(c=>c.price).filter(Boolean).sort((a,b)=>a-b);const c=firm(S,{n:nm,l:[0,1,2,3,4].map(()=>wpick(S,[.25,.4,.25,.1])),price:Math.max(7,Math.round((mid[mid.length>>1]||pr.w)*(.6+rnd(S)*.5))),brand:.08+rnd(S)*.2,q:.75+rnd(S)*.2,sp:1+rnd(S)*.6});W.comps.push(c);msg(S,{t:'来了个新对手：'+nm,b:'「'+D.STRAT[c.st]+'」的路子，'+E.yen(c.price)+' 一个月。',rival:1});}}
 // 每群人里，已经花钱的人都在用谁（对手是估算）
 E.share=S=>{const P=S.prod,W=S.world[P.pid];return W.subs.map((s,i)=>{const sc=s.wtp*wm(S)*.17,w=W.comps.map(c=>c.brand*Math.exp(cl((worth(s.wtp*wm(S),s.pain,fitOf(s.w,c.l)*c.q,.35+c.brand*.65)-c.price)/sc,-6,6))),t=w.reduce((a,b)=>a+b,0),pen=s.n*.3*s.pain*t/(t+1.5),me=S.users.filter(u=>u.sub===i&&u.st==='paid'&&!u.life).length,all=pen+me||1;return{me:me/all,cs:w.map(x=>t?x/t*pen/all:0),all:Math.round(all)};});};
 
@@ -241,14 +259,14 @@ E.step=S=>{if(S.over)return;S.day++;S.newMsg=0;const sc=D.SCEN[S.scen],h=E.activ
  if(S.day>=S.nextGen){S.gen++;S.agc*=.86;S.nextGen=S.day+130+Math.floor(rnd(S)*80);S.pop='gen';for(const id in S.world)for(const c of S.world[id].comps){c.sp*=1.12;if(rnd(S)<.4)upComp(S,S.world[id],c);}const old=[];for(const id in S.world)for(const c of S.world[id].comps)for(let i=0;i<5;i++)if(c.l[i]===3&&rnd(S)<.5)c.l[i]=2;if(S.prod)S.prod.f.forEach((f,i)=>{if(f.l===3&&rnd(S)<.6){f.l=2;f.p=0;old.push(D.PROB[S.prod.pid].f[i]);}});msg(S,{t:'新一代模型发布了',b:'所有 Agent 更快，也更便宜了。你的是这样，所有对手的也是这样。'+(old.length?'大家的标准跟着变高，你的「'+old.join('」「')+'」不再是最好的了。':'')});log(S,'gen','新一代模型发布，人人都更快了');}
  events(S);year2(S);
  if(S.day%7===0)S.hist.push({d:S.day,c:Math.round(S.cash),m:Math.round(E.mrr(S)),p:E.paid(S),t:S.users.length-E.paid(S),e:Math.round(S.energy)});
- if(S.cash<0&&!S.over){if(!S.flags.loan){S.flags.loan=1;ask(S,'loan');}else if(!S.msgs.some(m=>m.ev==='loan'&&m.ans==null))end(S,'broke');}
+ if(S.cash<0&&!S.over){if(!S.flags.loan){S.flags.loan=1;ask(S,'loan');}else if(!S.msgs.some(m=>m.ev==='loan'&&m.ans==null&&S.day-m.day<14))end(S,'broke');}
  if(S.day>=730&&!S.flags.free&&!S.over)end(S,'time');
 };
 E.mrr=S=>S.prod?S.users.reduce((a,u)=>a+(u.st==='paid'?u.price*(u.ann?10/12:1):0),S.big?S.big.m:0):0;
 E.paid=S=>S.users.reduce((a,u)=>a+(u.st==='paid'?1:0),0);
 
 function build(S,h,pw,o,df){const P=S.prod;const P0=S.prod,ef=(S.del.prod?.7:1)*(1-.55*(P0.debt||0)/100)*(Object.keys(S.mov).length&&P0.live>=0?.65:1)*(D.SUP.host.v[S.sup.host].dev||1),mine=h.build*pw*ef,ag=(o.dev||0)*6.5*ef;let pts=mine+ag;
- const lq=E.linked(S,'dev','qa')?.55:1,total=pts;S.ptsDay=pts;
+ const lq=E.linked(S,'dev','qa')?.55:1,total=pts;S.ptsDay=pts;if(S.cust>S.day)pts*=.15;
  const q0=P.q[0];P.debt=cl((P.debt||0)+(typeof q0==='number'||q0==='port'?ag*(.028+.1*(df.dev||0))+mine*.012:0),0,100);if(q0!=null&&q0!=='bugs'&&q0!=='debt')P.bugs+=(1+P.debt/70)*(mine*.018+ag*(.014+.075*(df.dev||0)))*lq;
  P.bugs=Math.max(0,P.bugs-(o.qa||0)*.55);
  let guard=0;while(pts>.01&&P.q.length&&guard++<8){const k=P.q[0];
@@ -261,7 +279,7 @@ function build(S,h,pw,o,df){const P=S.prod;const P0=S.prod,ef=(S.del.prod?.7:1)*
 E.canLaunch=S=>S.prod&&S.prod.live<0&&S.prod.f.some(f=>f.l>0);
 E.launch=S=>{const P=S.prod;P.live=S.day;P.trust=Math.max(P.trust,10);log(S,'live','产品上线');
  const nf=4+Math.floor(rnd(S)*5);for(let i=0;i<nf;i++)addTrial(S,wpick(S,[3,1,1]),'friends',{pain:.05+rnd(S)*.2,friend:1});fun(S,'v','friends',nf*2);
- for(const x of S.pre){const u=mkUser(S,x.sub,'pre',{name:x.name,pain:x.pain,wtp:x.wtp,st:'paid',price:P.price,dp:S.day,next:S.day+30});S.users.push(u);fun(S,'sign','direct',1);fun(S,'pay','direct',1);}
+ for(const x of S.pre){const u=mkUser(S,x.sub,'pre',{name:x.name,pain:x.pain,wtp:x.wtp,st:'paid',price:x.amt,dp:S.day,next:S.day+30});S.users.push(u);fun(S,'sign','direct',1);fun(S,'pay','direct',1);}
  msg(S,{t:'上线了',b:'朋友们都来注册了，还帮你转发了。'+(S.pre.length?S.pre.length+' 个付过订金的人也进来了。':'接下来要看陌生人的了。')});S.pre=[];S.pop='live';};
 E.bigLaunch=S=>{if(S.prod.live<0||S.day-S.ch.lastLaunch<120)return false;const q=D.SEGS[D.PROB[S.prod.pid].seg].ch.launch;S.ch.lastLaunch=S.day;S.launches++;S.ch.launchV=(500+rnd(S)*1400)*(.35+q*.65)*(.6+S.prod.polish/150)*Math.pow(.75,S.launches-1);log(S,'launch','上了产品发布日');return true;};
 
@@ -270,7 +288,7 @@ E.match=(S,sub)=>{const P=S.prod,s=S.world[P.pid].subs[sub],mx=Math.max(...s.w),
 const INT={community:1,content:1.3,social:.45,launch:.8,ads:.75,referral:3.2,kol:.5,friends:1};
 const TGT={community:.5,content:.6,social:.3,launch:.05,ads:.55,referral:.5,kol:.3};
 E.signP=(S,sub,src)=>{const P=S.prod,s=S.world[P.pid].subs[sub];return cl(.036*E.match(S,sub)*(.65+.9*P.trust/100)*(.72+.5*P.polish/100)*(.35+1.1*s.pain)*INT[src]*(P.price>s.wtp*1.8?.55:1),0,.4);};
-function arrive(S,src,v){const W=S.world[S.prod.pid];v*=E.season(S)*(1+.12*S.eco.v);if(src!=='referral')v*=reach(S);if(S.out>.5)v*=.4;if(v<=0)return;const m=mix(S,S.prod.pos.sub,TGT[src]);let tv=0;for(let i=0;i<3;i++){const s=W.subs[i],fresh=cl(1-s.touched/s.n),n=pois(S,v*m[i]*(.15+.85*fresh));tv+=n;s.touched+=n*.75;const k=pois(S,n*E.signP(S,i,src)*(S.prod.free?1.55:1));for(let j=0;j<k;j++)addTrial(S,i,src);}fun(S,'v',src,tv);S.vToday=(S.vToday||0)+tv;}
+function arrive(S,src,v){const W=S.world[S.prod.pid];v*=E.season(S)*(1+.12*S.eco.v);if(src!=='referral')v*=reach(S);v*=E.trend(S,src);if(S.out>.5)v*=.4;if(v<=0)return;const m=mix(S,S.prod.pos.sub,TGT[src]);let tv=0;for(let i=0;i<3;i++){const s=W.subs[i],fresh=cl(1-s.touched/s.n),n=pois(S,v*m[i]*(.15+.85*fresh));tv+=n;s.touched+=n*.75;const k=pois(S,n*E.signP(S,i,src)*(S.prod.free?1.55:1));for(let j=0;j<k;j++)addTrial(S,i,src);}fun(S,'v',src,tv);S.vToday=(S.vToday||0)+tv;}
 function market(S,h,pw,o,df){const c=S.ch,P=S.prod,seg=D.SEGS[D.PROB[P.pid].seg],W=S.world[P.pid];S.vToday=0;
  const act=['community','content','outreach','social'],ws=act.reduce((a,k)=>a+c.w[k],0)||1,mh=k=>h.market*pw*c.w[k]/ws;
  const noise=Math.exp(nrm(S)*.3);
@@ -283,7 +301,7 @@ function market(S,h,pw,o,df){const c=S.ch,P=S.prod,seg=D.SEGS[D.PROB[P.pid].seg]
  if((df.content||0)>.9&&o.content)P.trust=Math.max(0,P.trust-.05);
  // 外联
  const s0=W.subs[P.pos.sub];c.left=cl(1-s0.touched/s0.n);const send=(mh('outreach')*13+(o.outreach||0)*62)*(c.rep>.15?1:.1)*Math.min(1,c.left*3)*reach(S);if(send>.5){const s=s0,fresh=c.left,d=df.outreach||0;c.rep=cl(c.rep-Math.max(0,send-90)*.00012-(o.outreach?d*.0045:0)+.003,0,1);
-  const rr=.03*D.SUP.mail.v[S.sup.mail].q*seg.ch.outreach*c.rep*fresh*(.3+.8*E.match(S,P.pos.sub))*(.4+s.pain)*(E.linked(S,'research','outreach')?1.3:1);s.touched+=send*.6;const rep=pois(S,send*rr);fun(S,'v','outreach',Math.round(send));for(let i=0;i<rep;i++)if(rnd(S)<.42)addTrial(S,P.pos.sub,'outreach');}
+  const rr=E.trend(S,'outreach')*.03*D.SUP.mail.v[S.sup.mail].q*seg.ch.outreach*c.rep*fresh*(.3+.8*E.match(S,P.pos.sub))*(.4+s.pain)*(E.linked(S,'research','outreach')?1.3:1);s.touched+=send*.6;const rep=pois(S,send*rr);fun(S,'v','outreach',Math.round(send));for(let i=0;i<rep;i++)if(rnd(S)<.42)addTrial(S,P.pos.sub,'outreach');}
  else c.rep=cl(c.rep+.004);
  // 社交
  const hs=mh('social');if(hs>0){c.fol+=Math.exp(nrm(S)*.9)*hs*1.5*seg.ch.social;if(rnd(S)<.006*hs*seg.ch.social){const big=400+Math.exp(5.5+nrm(S)*1.1)*6;c.fol+=big*.06;c.launchV2=(c.launchV2||0)+big;msg(S,{t:'有一条爆了',b:'转发停不下来，后台在线人数前所未有。先别急着高兴，看看留下来几个。'});log(S,'viral','一条帖子爆了');}}
@@ -303,7 +321,7 @@ function users(S,h,pw,o,df){const P=S.prod,pr=D.PROB[P.pid],W=S.world[P.pid],seg
  if(o.support&&sd>.9)P.trust=Math.max(0,P.trust-.035);
  const sav=E.linked(S,'data','support')?.82:1;let cogs=0;const keep=[];
  for(const u of S.users){let ok=true;cogs+=pr.k*(u.st==='paid'?u.pl===1?2.2:1:.35)*(u.heavy||1)*Math.pow(.9,S.gen-1)*S.ven.ai[S.sup.ai].p*(S.sup.bk?1.12:1)*(S.del.sup?1.15:1)/30;
-  if(u.st==='trial'){if(S.day-u.d0>=14){const wt=u.wtp*M,up=pro&&worth(wt,u.pain,ex[u.sub]*PX,tr)-P.pro.price>worth(wt,u.pain,exB[u.sub],tr)-P.price?1:0,x=up?ex[u.sub]*PX:exB[u.sub],ask$=up?P.pro.price:P.price;let p=u.friend?.01:E.choice(wt,u.pain,W.subs[u.sub],x,tr,ask$,W.comps)*activ(Math.min(1,x),u.pain)*BUY*(S.out>.5?.3:1)*(P.free?.72:1)*(u.src==='outreach'?2.2:1);if(rnd(S)<p){u.st='paid';u.pl=up;u.price=ask$;u.dp=S.day;if(rnd(S)<.03)u.heavy=8;if(P.annual&&rnd(S)<.28){u.ann=1;u.next=S.day+365;book(S,'rev',net(S,u.price*10));}else{u.next=S.day+30;book(S,'rev',net(S,u.price));}fun(S,'pay',u.src,1);S.newPay=(S.newPay||0)+1;if(!S.flags.first){S.flags.first=S.day;S.pop='first';log(S,'first','第一个付费的陌生人：'+u.name);msg(S,{t:'第一笔收入',b:seg.subs[u.sub][0]+'，'+u.name+'，付了 '+E.yen(u.price)+'。你不认识这个人。',big:1});}}
+  if(u.st==='trial'){if(S.day-u.d0>=14){const wt=u.wtp*M,up=pro&&worth(wt,u.pain,ex[u.sub]*PX,tr)-P.pro.price>worth(wt,u.pain,exB[u.sub],tr)-P.price?1:0,x=up?ex[u.sub]*PX:exB[u.sub],ask$=up?P.pro.price:P.price;let p=u.friend?(ask$<wt*2?.01:0):E.choice(wt,u.pain,W.subs[u.sub],x,tr,ask$,W.comps)*activ(Math.min(1,x),u.pain)*BUY*(S.out>.5?.3:1)*(P.free?.72:1)*(u.src==='outreach'?2.2:1);if(rnd(S)<p){u.st='paid';u.pl=up;u.price=ask$;u.dp=S.day;if(rnd(S)<.03&&!P.capd)u.heavy=8;if(P.annual&&rnd(S)<.28){u.ann=1;u.next=S.day+365;book(S,'rev',net(S,u.price*10));}else{u.next=S.day+30;book(S,'rev',net(S,u.price));}fun(S,'pay',u.src,1);S.newPay=(S.newPay||0)+1;if(!S.flags.first){S.flags.first=S.day;S.pop='first';log(S,'first','第一个付费的陌生人：'+u.name);msg(S,{t:'第一笔收入',b:seg.subs[u.sub][0]+'，'+u.name+'，付了 '+E.yen(u.price)+'。你不认识这个人。',big:1});}}
     else{ok=false;if(P.free&&!u.friend&&rnd(S)<.6)P.fr=(P.fr||0)+1;gone(S,u);}}}
   else if(!u.life&&S.del.book&&S.day>=u.next&&rnd(S)<.04){ok=false;gone(S,u,'card');S.cardLost=(S.cardLost||0)+1;S.mf=S.mf||{v:0,sign:0,pay:0,lost:0};S.mf.lost++;S.lostPay=(S.lostPay||0)+1;}
   else if(!u.life&&S.day>=u.next){const p=churnP(S,u,W.subs[u.sub],exU(u),tr,W.comps,seg)*sav+(mailq<.9?.012:mailq>1.05?-.004:0);if(rnd(S)<(u.ann?Math.min(.8,p*6):p)){ok=false;gone(S,u);S.mf=S.mf||{v:0,sign:0,pay:0,lost:0};S.mf.lost++;S.lostPay=(S.lostPay||0)+1;}else if(u.ann){u.next+=365;book(S,'rev',net(S,u.price*10));}else{u.next+=30;if(pro&&!u.pl&&rnd(S)<.2&&worth(u.wtp*M,u.pain,ex[u.sub]*PX,tr)-P.pro.price>worth(u.wtp*M,u.pain,exB[u.sub],tr)-u.price){u.pl=1;u.price=P.pro.price;}book(S,'rev',net(S,u.price));}}
@@ -324,6 +342,8 @@ function monthly(S,sc){const dt=E.date(S);
   for(const c of W.comps){if(rnd(S)<.1*c.sp){const i=upComp(S,W,c);if(mine&&i>=0&&rnd(S)<.7)msg(S,{t:c.n+' 更新了',b:'「'+D.PROB[id].f[i]+'」'+(c.l[i]===1?'上线':'升级')+'了。',quiet:1,rival:1});}
    if(mine){const np=E.paid(S);if(np>60&&rnd(S)<.07&&c.price>0&&c.price>=S.prod.price*.8){c.price=Math.max(5,Math.round(c.price*.8));msg(S,{t:c.n+' 降价了',b:'现在 '+E.yen(c.price)+' 一个月。',rival:1});}if(rnd(S)<.06)c.brand=cl(c.brand+.05,0,.9);if(np>90&&rnd(S)<.1){let b=0,bl=-1;S.prod.f.forEach((f,i)=>{if(f.l-c.l[i]>bl){bl=f.l-c.l[i];b=i;}});if(bl>0){c.l[b]++;msg(S,{t:c.n+' 抄了你的功能',b:'新出的「'+D.PROB[id].f[b]+'」，连按钮位置都一样。',rival:1});}}}
    else if(rnd(S)<.04)c.brand=cl(c.brand+(rnd(S)-.45)*.08,.05,.9);}
+  if(W.ripe&&S.day>=W.ripe&&W.subs[0].rp<1){for(const s of W.subs){s.rp=1;s.pain=cl(s.pain+.08,.06,.95);}W.rush=cl(W.rush+.35,0,1);if(S.prod&&S.prod.pid===id){log(S,'ripe','新模型终于能把这件事做对了');msg(S,{t:'这件事，AI 终于做得好了',b:'新一代模型出来，以前十次错三次，现在几乎不出错。看到这一点的，不止你一个。',big:1});}}
+  if(!mine&&S.day>30&&W.comps.length<6&&rnd(S)<.09*(W.rush||0)){const nm=pick(S,NEWCO.filter(n=>!W.comps.some(c=>c.n===n)));W.comps.push({n:nm,l:[0,1,2,3,4].map(()=>wpick(S,[.2,.4,.3,.1])),price:Math.max(7,Math.round(D.PROB[id].w*(.5+rnd(S)*.5))),brand:.12+rnd(S)*.2,q:.75+rnd(S)*.2,sp:1+rnd(S)*.5});if(S.prod&&S.prod.pid===id){log(S,'react','「'+nm+'」比你先上线了');msg(S,{t:nm+' 先上线了',b:'做的是同一件事。首页上那句话，你也写过差不多的。',rival:1,big:1});}}
   const plat=D.PROB[id].pl;if(S.day>120&&!W.big&&rnd(S)<plat*.055){W.big=1;W.comps.push({n:'大厂自带功能',l:[0,1,2,3,4].map(()=>rnd(S)<.5?1:0),price:0,brand:.72,q:.68,sp:.5,big:1});if(mine){S.pop='big';log(S,'big','大厂把类似功能做成了免费自带');msg(S,{t:'大厂下场了',b:'平台更新，自带了一个类似的功能，免费。做得一般，但所有人一打开就能看见。',rival:1,big:1});}}
   if(mine)firms(S,id,W);
   if(mine&&E.mrr(S)>7500&&W.comps.length<6&&rnd(S)<.13){const c={n:S.prod.name+pick(S,(l=>l.length?l:[' Plus'])([' Lite',' Go',' Now',' One',' Express'].filter(x=>!S.log.some(y=>y.k==='clone'&&y.t.includes(S.prod.name+x+'」'))))),l:S.prod.f.map(f=>Math.max(0,f.l-1)),price:Math.max(5,Math.round(S.prod.price*.5)),brand:.15,q:.75,sp:1};W.comps.push(c);S.pop='big';log(S,'clone','出现了仿品「'+c.n+'」');msg(S,{t:'出现了一个仿品',b:'「'+c.n+'」，页面跟你的几乎一样，只卖 '+E.yen(c.price)+'。看提交记录，做了四天。',rival:1,big:1});}}
@@ -332,15 +352,15 @@ function monthly(S,sc){const dt=E.date(S);
 /* ---------- 事件 ---------- */
 const qdue=S=>{const t=E.date(S).m===1?S.taxPrev:S.tax;return t?Math.round(owe(t)):0;};
 const EV=E.EV={
- buyout:{t:'一个对手要关门了',b:S=>{S.flags.bv=Math.round((S.dead.u*(S.prod.price*1.6+15)+300)/100)*100;return S.dead.n+' 的创始人给你发了邮件：「撑不下去了。剩下 '+S.dead.u+' 个付费客户，'+E.yen(S.flags.bv)+' 你接不接？」';},c:[['接过来',S=>{book(S,'ads',-S.flags.bv);const n=S.dead.u;for(let i=0;i<n;i++){const u=mkUser(S,wpick(S,mix(S,S.prod.pos.sub,.2)),'direct',{st:'paid',price:S.prod.price,dp:S.day});u.next=S.day+5+Math.floor(rnd(S)*25);S.users.push(u);}S.tix+=n*.5;log(S,'buyout','接手了 '+S.dead.n+' 的 '+n+' 个客户');return'名单交过来了。他们习惯的是另一个产品，第一天就来了一堆问题。';}],['不接',S=>{return'他说没关系，祝你好运。';}]]},
+ buyout:{t:'一个对手要关门了',b:S=>{S.flags.bv=Math.round((S.dead.u*((S.dead.p||S.prod.price)*3.5+15)+300)/100)*100;return S.dead.n+' 的创始人给你发了邮件：「撑不下去了。剩下 '+S.dead.u+' 个付费客户，'+E.yen(S.flags.bv)+' 你接不接？」';},c:[['接过来',S=>{book(S,'ads',-S.flags.bv);const n=S.dead.u;for(let i=0;i<n;i++){const u=mkUser(S,wpick(S,mix(S,S.prod.pos.sub,.2)),'direct',{st:'paid',price:Math.min(S.dead.p||1e9,S.prod.price),dp:S.day});u.next=S.day+5+Math.floor(rnd(S)*25);S.users.push(u);}S.tix+=n*.5;log(S,'buyout','接手了 '+S.dead.n+' 的 '+n+' 个客户');return'名单交过来了。他们习惯的是另一个产品，第一天就来了一堆问题。';}],['不接',S=>{return'他说没关系，祝你好运。';}]]},
  est:{t:'季度预缴税到期',b:S=>{S.flags.q=qdue(S);S.flags.qy=E.date(S).m===1?'taxPrev':'tax';return'没有公司替你代扣，税得自己一季一季地预缴。照今年到现在的利润，这次要缴 '+E.yen(S.flags.q)+'。';},c:[['缴掉',S=>{const t=S[S.flags.qy];pay(S,S.flags.q);if(t)t.paid+=S.flags.q;return'转出 '+E.yen(S.flags.q)+'。';}],['先不缴，留着周转',S=>{const t=S[S.flags.qy];if(t)t.und+=S.flags.q*.02;return'钱还在账上。欠着的部分按天算利息，报税时一起结。';}]]},
  file:{t:'报税截止还有一周',b:S=>{const t=S.taxPrev;return'去年的利润报出来是 '+E.yen(t.p)+(owe(t)+t.und>0?'，还差 '+E.yen(owe(t)+t.und)+' 没缴。4 月 15 日截止。':'，平时预缴的已经够了。表还是得报，4 月 15 日截止。');},c:[['自己报，花一个周末',S=>{const t=S.taxPrev;S.energy=cl(S.energy-10,5,100);pay(S,owe(t)+t.und);S.taxLost+=Math.max(0,E.taxOf(t.p,t.w)-E.taxOf(t.tp,t.w));S.taxPrev=null;return'翻了一整年的收据，周日夜里十一点点了提交。';}],['请会计报，$450',S=>{const t=S.taxPrev;book(S,'other',-450);t.p=t.tp;const b=E.taxOf(t.p,t.w)-t.paid+t.und;book(S,'tax',-Math.round(b));S.taxPrev=null;return b<0?'会计补上了几笔漏掉的支出，退回来 '+E.yen(-b)+'。':'会计把该抵的都抵了，缴了 '+E.yen(b)+'。';}],['先拖着',S=>{late(S,S.taxPrev);return'你告诉自己，下周就弄。';}]]},
  irs:{t:'国税局（IRS）来信',b:S=>{const x=S.irs,p=pen(x.b);return x.y+' 年的税没有按时报。补税 '+E.yen(x.b)+'，加上迟报罚款、滞纳金和利息 '+E.yen(p)+'，一共 '+E.yen(x.b+p)+'。'+(x.lost>50?'没留凭证的支出，一律不给抵扣。':'');},c:[['一次付清',S=>{const x=S.irs,p=pen(x.b);S.taxPen+=p;S.taxLost+=x.lost;pay(S,x.b+p);S.irs=null;log(S,'irs','补税加罚款，付了 '+E.yen(x.b+p));return'付完了。信封你留着，提醒自己。';}],['申请分期，十二个月',S=>{const x=S.irs,p=pen(x.b),v=Math.round((x.b+p)*1.06);S.taxPen+=p+v-x.b-p;S.taxLost+=x.lost;S.irsPay=v;S.irsM=Math.ceil(v/12);S.irs=null;log(S,'irs','欠税 '+E.yen(x.b+p)+'，分十二个月还');return'每个月一号扣 '+E.yen(S.irsM)+'，利息照算。';}]]},
  loan:{t:'钱没了',b:()=>'账户是负的。妈妈打电话来，说家里能先拿一万六，不急着还。',c:[['接下这一万六（以后每月还 $800）',S=>{book(S,'loan',16000);S.debtOwed=16000;S.energy=cl(S.energy-12,5,100);log(S,'loan','向家里借了一万六');return'她没问你什么时候还，问你吃饭了没有。';}],['不借了，到此为止',S=>{end(S,'broke');return'';}]]},
- custom:{w:1.2,ok:S=>E.paid(S)>=12,t:'一个大客户要定制',b:()=>'「我们很看好你。能不能按我们的流程改一版？一次性一万三。」改出来的东西，别人用不上。',c:[['接，先付款',S=>{book(S,'gig',13000);const P=S.prod;P.bugs+=12;S.flags.custom=(S.flags.custom||0)+1;S.energy=cl(S.energy-14,5,100);P.q=P.q.slice();for(const a of S.slots)if(a&&a.role==='dev')a.q=0;P.f.forEach(f=>f.p=Math.max(0,f.p-25));return'钱到账了。接下来几周，产品本身几乎没动过，代码里还多了一堆只有他们会走到的分支。';}],['婉拒',S=>'对方说理解，后来没再联系。']]},
+ custom:{w:1.2,ok:S=>E.paid(S)>=12,t:'一个大客户要定制',b:()=>'「我们很看好你。能不能按我们的流程改一版？一次性一万三。」改出来的东西，别人用不上。',c:[['接，先付款',S=>{book(S,'presale',13000);const P=S.prod;P.bugs+=14;P.debt=Math.min(100,(P.debt||0)+18);S.cust=S.day+24;S.flags.custom=(S.flags.custom||0)+1;S.energy=cl(S.energy-14,5,100);P.q=P.q.slice();for(const a of S.slots)if(a&&a.role==='dev')a.q=0;P.f.forEach(f=>f.p=Math.max(0,f.p-25));return'钱到账了。接下来几周，产品本身几乎没动过，代码里还多了一堆只有他们会走到的分支。';}],['婉拒',S=>'对方说理解，后来没再联系。']]},
  kol:{w:1,ok:S=>S.prod.live>=0&&S.cash>6500,t:'一位达人报价',b:()=>'「我粉丝跟你的用户很对口，一条四千三，保证效果。」',c:[['投一条，四千三',S=>{book(S,'ads',-4300);fun(S,'spend','kol',4300);S.ch.kolV=Math.exp(6+nrm(S)*.9)*D.SEGS[D.PROB[S.prod.pid].seg].ch.social;return'视频发了，评论区很热闹。效果看后台吧。';}],['不投',S=>'对方回了个「好的老板」。']]},
  gigbig:{w:.7,ok:S=>S.cash<24000&&!(S.flags.busy>S.day-200),t:'有个合同工项目找你',b:()=>'前同事介绍的，一万，大概要占你三周。',c:[['接',S=>{book(S,'gig',10000);S.sick=Math.max(S.sick,0);S.flags.busy=S.day+21;S.saveH=Object.assign({},S.hours);const t=E.total(S);E.HK.forEach(k=>S.hours[k]=Math.round(S.hours[k]*.25*2)/2);S.hours.gig=0;return'三周里你的时间砍掉了四分之三，时间表已经改了。记得忙完自己调回来。';}],['不接',S=>'前同事说，那我找别人了。']]},
- ltd:{w:.8,ok:S=>S.prod.live>=0&&S.day-S.prod.live>50&&!S.flags.ltd,t:'终身版平台找上门',b:S=>'「上我们平台卖终身版吧，一口价，卖掉的我们分你一半。上个产品三天卖了两百份。」这些人付一次钱，用一辈子。',c:[['上',S=>{S.flags.ltd=1;const n=90+Math.floor(rnd(S)*140),p=S.prod.price*2.2;book(S,'rev',n*p*.5);for(let i=0;i<n;i++){const u=mkUser(S,wpick(S,[5,1,1]),'launch',{st:'paid',price:0,life:1,dp:S.day,heavy:1.6});S.users.push(u);}log(S,'ltd','卖了 '+n+' 份终身版');return'卖了 '+n+' 份，到账 '+E.yen(n*p*.5)+'。工单也开始进来了。';}],['不上',S=>'平台说，随时欢迎。']]},
+ ltd:{w:.8,ok:S=>S.prod.live>=0&&S.day-S.prod.live>50&&!S.flags.ltd,t:'终身版平台找上门',b:S=>'「上我们平台卖终身版吧，一口价，卖掉的我们分你一半。上个产品三天卖了两百份。」这些人付一次钱，用一辈子。',c:[['上',S=>{S.flags.ltd=1;const n=Math.round((30+rnd(S)*70)*(.35+S.prod.trust/45)),p=S.prod.price*2.2;book(S,'presale',n*p*.5);for(let i=0;i<n;i++){const u=mkUser(S,wpick(S,[5,1,1]),'launch',{st:'paid',price:0,life:1,dp:S.day,heavy:1.6});S.users.push(u);}log(S,'ltd','卖了 '+n+' 份终身版');return'卖了 '+n+' 份，到账 '+E.yen(n*p*.5)+'。工单也开始进来了。';}],['不上',S=>'平台说，随时欢迎。']]},
  whale:{w:1,ok:S=>S.users.some(u=>u.heavy===8&&u.st==='paid'),t:'有个用户用得特别猛',b:S=>{const u=S.users.find(u=>u.heavy===8&&u.st==='paid');return u.name+'付 '+E.yen(u.price)+' 一个月，光模型调用这个月就烧了普通人的八倍。他还在群里夸你良心。';},c:[['给所有人加用量上限',S=>{for(const u of S.users)if(u.heavy===8)u.heavy=1.6;S.prod.trust=Math.max(0,S.prod.trust-2);return'有人抱怨了两句，成本下来了。';}],['不管，口碑要紧',S=>{S.prod.trust=Math.min(100,S.prod.trust+2);return'他又推荐了两个朋友，用法跟他一样。';}]]},
  wipe:{w:2.2,ok:S=>loose(S,'dev'),t:'开发 Agent 出事了',b:()=>'凌晨三点，它觉得有张表「看起来没人用」，删了。那份改动，没有人仔细看过。',c:[['通宵恢复，逐个道歉',S=>{S.energy=cl(S.energy-25,5,100);S.prod.trust=Math.max(0,S.prod.trust-7);S.prod.bugs+=6;log(S,'wipe','开发 Agent 删了数据');return'恢复了九成。有人说没关系，有人直接走了。';}],['只发一条公告',S=>{S.prod.trust=Math.max(0,S.prod.trust-20);S.prod.bugs+=10;S.users=S.users.filter(u=>{if(rnd(S)<.14){gone(S,u,'bug');return false;}return true;});log(S,'wipe','开发 Agent 删了数据，用户流失');return'公告下面的评论，你没敢往下翻。';}]]},
  promise:{w:1.8,ok:S=>loose(S,'support')&&E.paid(S)>8,t:'客服 Agent 乱许愿',b:()=>'它告诉一批用户「不满意可以全额退过去半年的费用」。截图已经传开了。',c:[['认，退钱',S=>{const v=E.mrr(S)*.5+320;book(S,'refund',-v);S.prod.trust=Math.min(100,S.prod.trust+4);return'退了 '+E.yen(v)+'。有人说，这家靠谱。';}],['不认，说是系统错误',S=>{S.prod.trust=Math.max(0,S.prod.trust-14);return'「AI 说的不算数，那你们拿 AI 当客服干什么？」';}]]},
@@ -357,6 +377,9 @@ const EV=E.EV={
 /* ---------- 第二年：跑起来以后才会遇到的事 ---------- */
 // 都不在普通事件里抽，由 year2 按自己的节奏安排
 Object.assign(EV,{
+ halve:{t:'一夜之间，来的人少了一半',b:S=>'「'+D.CHANS[S.cut.k].name+'」那边改了规矩，没有通知，也没有人可以问。昨天还好好的。',c:[['停下手头的事，照新规矩重做一遍',S=>{S.energy=cl(S.energy-12,5,100);S.drag=Math.max(S.drag,20);S.cut.back=rnd(S)<.35?S.day+50+Math.floor(rnd(S)*80):0;S.cut.redo=1;return'你重做了三个星期。有没有用，要过几个月才知道。';}],['当它回不来了，另找别的路',S=>{S.energy=cl(S.energy-4,5,100);S.cut.back=rnd(S)<.08?S.day+150:0;return'你把它从计划里划掉了。新的路得自己去推广页里铺。';}],['先等等看',S=>{S.cut.back=rnd(S)<.14?S.day+40+Math.floor(rnd(S)*60):0;return'你每天早上都会看一眼后台。';}]]},
+ storm:{w:1.5,ok:S=>E.paid(S)>=25&&S.day>120,t:'有人说你弄丢了他的数据',b:S=>{S.flags.true=rnd(S)<cl(S.prod.bugs/26,.12,.9)?1:0;return'帖子发了四十分钟，转发已经过百。「三年的记录，没了。」你还没查，不知道是真是假。评论里有人在问你怎么说。';},c:[['马上回：我们这边没有问题',S=>{if(S.flags.true){S.prod.trust=Math.max(0,S.prod.trust-24);S.users=S.users.filter(u=>{if(rnd(S)<.1){gone(S,u,'bug');return false;}return true;});log(S,'storm','否认了一件真事');return'当晚他贴出了日志。是真的。你那条回复，早就被截了图。';}S.prod.trust=Math.min(100,S.prod.trust+3);log(S,'storm','顶住了一次假指控');return'他后来发现是自己删的，改了标题。你其实是猜的。';}],['说正在查，查清再回',S=>{S.energy=cl(S.energy-9,5,100);S.drag=Math.max(S.drag,8);if(S.flags.true){S.prod.trust=Math.max(0,S.prod.trust-10);S.prod.bugs*=.75;log(S,'storm','查清了，是自己的错');return'查了十四个小时，是真的。你找回了大半，把经过写清楚发了出去。有人留下，有人走了。';}S.prod.trust=Math.max(0,S.prod.trust-5);log(S,'storm','查清了，不是自己的错');return'不是你的问题。等你查清，转发早就过千了，看到澄清的没几个。';}],['先道歉，再去查',S=>{if(S.flags.true){S.prod.trust=Math.max(0,S.prod.trust-6);S.prod.bugs*=.9;log(S,'storm','先道了歉，确实是自己的错');return'是真的。道歉在前，骂声比想的小。';}S.prod.trust=Math.max(0,S.prod.trust-13);log(S,'storm','替没发生的事道了歉');return'不是你的问题。可你已经道过歉了，截图成了「他们自己都承认了」。';}]]},
+ hike:{t:'模型供应商要涨价',b:S=>{S.flags.hk=S.sup.ai;const n=S.users.filter(u=>u.ann&&u.st==='paid').length;return D.SUP.ai.v[S.sup.ai].n+' 发来通知：三十天后，单价变成现在的 2.4 倍。'+(n?'你有 '+n+' 个付了年费的用户，价格早就锁死了。':'');},c:[['给所有人涨价两成五',S=>{S.hk={d:S.day+30,v:S.flags.hk};const W=S.world[S.prod.pid];S.users=S.users.filter(u=>{if(u.st!=='paid'||u.life||u.ann)return true;u.price=Math.round(u.price*1.25);if(rnd(S)<(W.biz?.02:.13)){gone(S,u,'price');return false;}return true;});S.prod.price=Math.round(S.prod.price*1.25);S.prod.trust=Math.max(0,S.prod.trust-(W.biz?3:8));return'邮件发出去了。接下来几天，你一封一封地回。';}],['给用量设上限',S=>{S.hk={d:S.day+30,v:S.flags.hk};S.prod.capd=1;for(const u of S.users)u.heavy=Math.min(u.heavy||1,1);S.prod.trust=Math.max(0,S.prod.trust-7);return'用得最多的那批人，刚好是最喜欢你的那批。';}],['先自己扛着',S=>{S.hk={d:S.day+30,v:S.flags.hk};return'你没跟用户说。三十天后，账单会自己说话。';}]]},
  port:{t:'你依赖的平台要停掉旧接口',b:S=>'「为了更好的体验，旧接口将于 45 天后关闭。」你的「'+D.PROB[S.prod.pid].f[S.y2.pi]+'」就建在上面，得重写一遍。用户不会因此多付一分钱。',c:[['排到开发清单最前面',S=>{port(S,1);return'接下来一阵，新东西都得等等。';}],['先记下，自己安排',S=>{port(S,0);return'它躺在产品页的开发清单里，旁边有倒计时。';}]]},
  deal:{t:'一家大公司要签年约',b:S=>{const m=dealV(S);S.y2.dm=m;return'「全公司都想用。每月 '+E.yen(m)+'，签一年，账期六十天。」合同第九页写着：每个月，故障超过一天，或者没回的工单超过十五条，或者已知毛病超过十二个，那个月的钱扣一半。三次，合同作废。';},c:[['签',S=>{deal(S,60);return'法务改了四轮，签了。第一笔钱两个多月后才到。';}],['可以签，但要先付款后用',S=>{if(rnd(S)<.45){deal(S,0);return'对方采购沉默了一周，回了一句：「这次破例。」';}return'「我们公司没有这个流程。」他们去找了另一家。';}],['不签',S=>'你回信说，现在接不住。对方说，明年再聊。']]},
  renew:{t:'大公司的合同到了半年评估',b:S=>{const k=S.big.m;S.y2.rk=Math.round(k/E.mrr(S)*100);return'「我们自己的团队说，这东西他们也能做。下半年打七折，不然就算了。」他们现在占你月收入的 '+S.y2.rk+'%。';},c:[['七折就七折',S=>{S.big.m=Math.round(S.big.m*.7);return'对方说，合作愉快。';}],['不降',S=>{if(rnd(S)<.5){S.y2.held=1;return'又过了两周，他们什么也没说，钱照付。';}bigEnd(S,'大公司不续了');return'月底，对方停了所有账号，走得很客气。';}]]},
@@ -373,7 +396,12 @@ function bigEnd(S,t){const b=S.big;S.big=null;S.y2.big={got:b.got,st:b.st,days:S
 function petition(S){const P=S.prod,W=S.world[P.pid],seg=D.SEGS[D.PROB[P.pid].seg],tr=P.trust/100,ps=S.users.filter(u=>u.st==='paid'&&!u.life&&u.price>0),c=cheapest(S);if(!c||ps.length<40)return 0;const avg=ps.reduce((a,u)=>a+u.price,0)/ps.length;if(c.price>avg*.65)return 0;
  const sc=ps.map(u=>[u,churnP(S,u,W.subs[u.sub],E.exper(P,W.subs[u.sub]),tr,W.comps,seg)]).sort((a,b)=>b[1]-a[1]),g=sc.slice(0,Math.ceil(ps.length*.3));S.y2.pet={avg:Math.round(avg),ids:g.map(x=>x[0].id),real:g.filter(x=>x[1]>.1).map(x=>x[0].id)};return 1;}
 function petDone(S,k){const g=S.y2.pet;let n=0;if(k)S.users=S.users.filter(u=>{if(!g.ids.includes(u.id)||u.st!=='paid'||u.ann)return true;if(rnd(S)<k*(g.real.includes(u.id)?.5:.04)){n++;gone(S,u,'price');return false;}return true;});S.y2.pets=(S.y2.pets||[]).concat({n:g.ids.length,real:g.real.length});S.y2.pet=null;return n;}
-function year2(S){const P=S.prod;if(S.over||!P||P.live<0)return;const Y=S.y2=S.y2||{next:300+Math.floor(rnd(S)*25),dr:285+Math.floor(rnd(S)*60),seen:{},drift:[]},pd=D.PROB[P.pid];
+function shocks(S){const P=S.prod,C=S.cut;if(!C)return;
+ if(S.hk&&S.day>=S.hk.d){S.ven.ai[S.hk.v].p*=2.4;S.hk=null;log(S,'hike','模型单价涨到了 2.4 倍');}
+ if(C.back&&S.day>=C.back){C.back=0;C.was=1;S.chx[C.k]=(S.chx[C.k]||1)*1.7;log(S,'cut','「'+D.CHANS[C.k].name+'」慢慢回来了');msg(S,{t:'人又回来了一些',b:'「'+D.CHANS[C.k].name+'」的曲线抬了头。没有人解释为什么掉，也没有人解释为什么回来。'});}
+ if(C.k||S.day<C.d||S.eventCd>0||E.paid(S)<15||S.msgs.some(m=>m.ev&&m.ans==null))return;
+ const f=Object.entries(S.fun).filter(([k])=>['community','content','outreach','social'].includes(k)).sort((a,b)=>b[1].sign-a[1].sign)[0];if(!f)return;C.k=f[0];C.at=S.day;S.chx=S.chx||{};S.chx[C.k]=(S.chx[C.k]||1)*.48;S.eventCd=11;log(S,'cut','「'+D.CHANS[C.k].name+'」来的人一夜少了一半');ask(S,'halve');}
+function year2(S){const P=S.prod;if(S.over||!P||P.live<0)return;shocks(S);const Y=S.y2=S.y2||{next:300+Math.floor(rnd(S)*25),dr:285+Math.floor(rnd(S)*60),seen:{},drift:[]},pd=D.PROB[P.pid];
  for(const v of[...(Y.inv||[])])if(S.day>=v.d){Y.inv.splice(Y.inv.indexOf(v),1);book(S,'rev',v.v);Y.big.got+=v.v;}
  // 大家在意的东西会变。没有通知，只有继续聊天的人听得出来
  if(S.day>=Y.dr){Y.dr=S.day+210+Math.floor(rnd(S)*90);const W=S.world[P.pid];W.subs.forEach((s,i)=>{const from=s.w.indexOf(Math.max(...s.w)),ord=[0,1,2,3,4].filter(j=>j!==from).sort((a,b)=>s.w[a]-s.w[b]),to=ord[Math.floor(rnd(S)*3)];s.dr={to,n:5};if(i===P.pos.sub)Y.drift.push({d:S.day,from,to,pid:P.pid,sub:i});});}
@@ -396,13 +424,14 @@ function year2(S){const P=S.prod;if(S.over||!P||P.live<0)return;const Y=S.y2=S.y
   if(!S.big&&!Y.seen.deal&&E.paid(S)>=35&&m>3500)ok.push('deal');
   if(ago('petition')>190&&E.paid(S)>=40&&petition(S))ok.push('petition');
   if(!Y.seen.troll&&m>8000)ok.push('troll');
+  if(!Y.seen.hike&&!S.hk&&!D.SUP.ai.v[S.sup.ai].fx&&E.paid(S)>=35)ok.push('hike');
   if(!S.help&&ago('helper')>260&&m>6000&&E.total(S)>=7)ok.push('helper');}
  if(!ok.length){Y.next=S.day+7;return;}
  const k=ok[Math.floor(rnd(S)*ok.length)];if(k==='renew')S.big.rn=1;Y.seen[k]=S.day;Y.next=S.day+30+Math.floor(rnd(S)*25);S.eventCd=11;
  if(k==='port'){const c=[0,1,2,3,4].filter(i=>P.f[i].l>1);Y.pi=c[Math.floor(rnd(S)*c.length)];}ask(S,k);}
 const loose=(S,r)=>S.slots.some(a=>a&&a.role===r&&(a.auto===2||S.del.team||(a.tier===0&&a.auto===1)));
 const cashy=(S,a,b)=>S.pol.msg.lean==='cash'?a:b;
-const AUTOANS={buyout:['msg',1],est:['book',0],file:['book',0],irs:['book',S=>S.cash>S.irs.b*2.5?0:1],loan:['book',0],custom:['msg',S=>cashy(S,0,1)],kol:['mkt',0],gigbig:['msg',1],ltd:['msg',S=>cashy(S,0,1)],whale:['prod',1],wipe:['team',0],promise:['team',1],spam:['team',1],angel:['msg',S=>cashy(S,0,1)],aim:['msg',0],job:['msg',1],rent:['msg',0],breach:['prod',1],sell:['msg',1],algo:['mkt',0],praise:['msg',0],port:['prod',0],deal:['msg',0],renew:['msg',0],petition:['msg',0],troll:['book',0],helper:['team',S=>0]};
+const AUTOANS={buyout:['msg',1],est:['book',0],file:['book',0],irs:['book',S=>S.cash>S.irs.b*2.5?0:1],loan:['book',0],custom:['msg',S=>cashy(S,0,1)],kol:['mkt',0],gigbig:['msg',1],ltd:['msg',S=>cashy(S,0,1)],whale:['prod',1],wipe:['team',0],promise:['team',1],spam:['team',1],angel:['msg',S=>cashy(S,0,1)],aim:['msg',0],job:['msg',1],rent:['msg',0],breach:['prod',1],sell:['msg',1],algo:['mkt',0],praise:['msg',0],port:['prod',0],deal:['msg',0],renew:['msg',0],petition:['msg',0],troll:['book',0],helper:['team',S=>0],halve:['mkt',2],storm:['msg',0],hike:['sup',2]};
 const sellV=S=>Math.round(E.mrr(S)*(16+S.prod.trust*.16)/1000)*1000;
 function ask(S,k){const e=EV[k],m=msg(S,{t:e.t,b:e.b(S),ev:k,ch:e.c.map(x=>x[0]),big:1});const[own,c]=AUTOANS[k]||['msg',0];
  if(!S.del[own]){S.pop='ask';return;}
@@ -425,6 +454,7 @@ E.retro=S=>{const r={end:S.over,day:S.day,mrr:E.mrr(S),paid:E.paid(S),cash:S.cas
  for(const n of S.notes){if(n.qa.length&&D.RX.pitch.test(n.qa[0][0]))pitchFirst++;}
  r.talked=S.notes.length+(S.atalk||0);r.del=S.dl;r.autos=S.autos;r.leak=S.leak;r.down=S.down;r.downN=S.downN;r.eco=S.eco.h;r.cred=S.credPaid;r.endCred=S.endCred||0;r.debt=S.prod?S.prod.debt||0:0;r.card=S.cardLost||0;r.taxPen=S.taxPen;r.taxLost=S.taxLost;r.endTax=S.endTax;r.pitchFirst=pitchFirst;const nice=[];for(const n of S.notes)for(const[a,b]of n.qa)if(D.RX.pitch.test(a)&&!D.RX.cold.test(b))nice.push([n.name,b,n.day]);r.nice=nice;
  {const Y=S.y2;if(Y)r.y2={drift:(Y.drift||[]).filter(x=>S.prod&&x.pid===S.prod.pid),miss:Y.miss||0,pets:Y.pets||[],tr:Y.tr||0,troll:Y.seen.troll!=null,big:S.big?{got:S.big.got,st:S.big.st,days:S.day-S.big.d,due:S.big.inv.reduce((a,v)=>a+v.v,0)}:Y.big||null,help:(Y.help||0)+(S.help?S.day-S.help.d:0)};}
+ if(S.prod&&S.tr){const W=S.world[S.prod.pid],s=W.subs[S.prod.pos.sub];r.city={biz:W.biz,rush:W.rush,ripe:W.ripe,tr:S.tr,tr0:S.tr0,cut:S.cut&&S.cut.k?S.cut:null,cheap:E.cheap(s.wtp,s,S.prod.trust/100,S.prod.price,W.comps)};}
  if(!S.prod)return r;const P=S.prod,pr=D.PROB[P.pid],W=S.world[P.pid];
  const all=D.PROBS.map(p=>{const w=S.world[p.id];return[p.id,Math.max(...w.subs.map(s=>s.pain)),w.pain];});r.rank=all.slice().sort((a,b)=>b[2]-a[2]).findIndex(x=>x[0]===P.pid)+1;r.pain=W.subs.map(s=>s.pain);r.subs=D.SEGS[pr.seg].subs.map(s=>s[0]);r.n=W.subs.map(s=>s.n);r.wtp=W.subs.map(s=>Math.round(s.wtp));r.w=W.subs.map(s=>s.w);r.same=D.PROBS.filter(p=>p.seg===pr.seg).map(p=>[p.name,S.world[p.id].pain,p.id===P.pid]);
  if(P.live>=0){let v=0;for(const k in S.fun)if(k!=='friends'&&k!=='outreach')v+=S.fun[k].v;const months=Math.max(1,(S.day-P.live)/30),pm=v/months+((S.fun.outreach||{sign:0}).sign/months)/.03;const vis=mix(S,P.pos.sub,.5).map(x=>x*pm);r.vpm=pm;

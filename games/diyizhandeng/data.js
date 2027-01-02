@@ -148,6 +148,8 @@ P('speak','exam','面试没人陪练','随时能练、练完有反馈',
  ['还早呢，笔试都没考。','到时候突击一下就行。'],
  ['机构一对一，一共花了一千六。','跟室友练两句。'],['MockRoom','SpeakLark'],27,7.6,.7)
 ];
+// 随语言变的几样：认话的规则、产品名最长几个字
+D.RX={pitch:new RegExp('产品来解决|有这样的产品'),cold:new RegExp('用不上|不一样|别人可能'),clone:new RegExp('仿品'),de:new RegExp('的$')};D.ALT=['en','English'];D.NL='十字'.length*5;
 D.PROB=Object.fromEntries(D.PROBS.map(p=>[p.id,p]));
 // 访谈问题。kind 只给引擎用，界面上绝不透露好坏。
 D.QS={

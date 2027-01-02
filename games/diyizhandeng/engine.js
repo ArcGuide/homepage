@@ -322,7 +322,7 @@ function monthly(S,sc){const dt=E.date(S);
    else if(rnd(S)<.04)c.brand=cl(c.brand+(rnd(S)-.45)*.08,.05,.9);}
   const plat=D.PROB[id].pl;if(S.day>120&&!W.big&&rnd(S)<plat*.055){W.big=1;W.comps.push({n:'大厂自带功能',l:[0,1,2,3,4].map(()=>rnd(S)<.5?1:0),price:0,brand:.72,q:.68,sp:.5,big:1});if(mine){S.pop='big';log(S,'big','大厂把类似功能做成了免费自带');msg(S,{t:'大厂下场了',b:'平台更新，自带了一个类似的功能，免费。做得一般，但所有人一打开就能看见。',rival:1,big:1});}}
   if(mine)firms(S,id,W);
-  if(mine&&E.mrr(S)>7500&&W.comps.length<6&&rnd(S)<.13){const c={n:S.prod.name+pick(S,[' Lite',' Go',' Now',' One',' Express']),l:S.prod.f.map(f=>Math.max(0,f.l-1)),price:Math.max(5,Math.round(S.prod.price*.5)),brand:.15,q:.75,sp:1};W.comps.push(c);S.pop='big';log(S,'clone','出现了仿品「'+c.n+'」');msg(S,{t:'出现了一个仿品',b:'「'+c.n+'」，页面跟你的几乎一样，只卖 '+E.yen(c.price)+'。看提交记录，做了四天。',rival:1,big:1});}}
+  if(mine&&E.mrr(S)>7500&&W.comps.length<6&&rnd(S)<.13){const c={n:S.prod.name+pick(S,(l=>l.length?l:[' Plus'])([' Lite',' Go',' Now',' One',' Express'].filter(x=>!S.log.some(y=>y.k==='clone'&&y.t.includes(S.prod.name+x+'」'))))),l:S.prod.f.map(f=>Math.max(0,f.l-1)),price:Math.max(5,Math.round(S.prod.price*.5)),brand:.15,q:.75,sp:1};W.comps.push(c);S.pop='big';log(S,'clone','出现了仿品「'+c.n+'」');msg(S,{t:'出现了一个仿品',b:'「'+c.n+'」，页面跟你的几乎一样，只卖 '+E.yen(c.price)+'。看提交记录，做了四天。',rival:1,big:1});}}
 }
 
 /* ---------- 事件 ---------- */
@@ -372,8 +372,8 @@ function steady(S,o){const P=S.prod,W=S.world[P.pid],seg=D.SEGS[D.PROB[P.pid].se
   for(const[dw,g1]of[[.65,.3],[1,.4],[1.5,.3]])for(const[dp,g2]of[[-.15,.3],[0,.4],[.15,.3]]){const wt=s.wtp*dw,pa=cl(s.pain+dp,.03,.97),pr=E.choice(wt,pa,s,ex,tr,PP.price,comps)*activ(ex,pa)*BUY,ch=churnP(o.calm?{tix:0,users:[]}:S,{wtp:wt,pain:pa,price:PP.price},s,ex,tr,comps,seg);a+=g1*g2*pr;c+=g1*g2*pr/ch;}
   m+=vis[i]*sp*c*PP.price;}return m;}
 E.retro=S=>{const r={end:S.over,day:S.day,mrr:E.mrr(S),paid:E.paid(S),cash:S.cash,goal:S.goal};const q={};let pitchFirst=0,hi=0;
- for(const n of S.notes){if(n.qa.length&&/产品来解决|有这样的产品/.test(n.qa[0][0]))pitchFirst++;}
- r.talked=S.notes.length+(S.atalk||0);r.del=S.dl;r.autos=S.autos;r.leak=S.leak;r.down=S.down;r.downN=S.downN;r.eco=S.eco.h;r.cred=S.credPaid;r.endCred=S.endCred||0;r.debt=S.prod?S.prod.debt||0:0;r.card=S.cardLost||0;r.taxPen=S.taxPen;r.taxLost=S.taxLost;r.endTax=S.endTax;r.pitchFirst=pitchFirst;const nice=[];for(const n of S.notes)for(const[a,b]of n.qa)if(/产品来解决|有这样的产品/.test(a)&&!/用不上|不一样|别人可能/.test(b))nice.push([n.name,b,n.day]);r.nice=nice;
+ for(const n of S.notes){if(n.qa.length&&D.RX.pitch.test(n.qa[0][0]))pitchFirst++;}
+ r.talked=S.notes.length+(S.atalk||0);r.del=S.dl;r.autos=S.autos;r.leak=S.leak;r.down=S.down;r.downN=S.downN;r.eco=S.eco.h;r.cred=S.credPaid;r.endCred=S.endCred||0;r.debt=S.prod?S.prod.debt||0:0;r.card=S.cardLost||0;r.taxPen=S.taxPen;r.taxLost=S.taxLost;r.endTax=S.endTax;r.pitchFirst=pitchFirst;const nice=[];for(const n of S.notes)for(const[a,b]of n.qa)if(D.RX.pitch.test(a)&&!D.RX.cold.test(b))nice.push([n.name,b,n.day]);r.nice=nice;
  if(!S.prod)return r;const P=S.prod,pr=D.PROB[P.pid],W=S.world[P.pid];
  const all=D.PROBS.map(p=>{const w=S.world[p.id];return[p.id,Math.max(...w.subs.map(s=>s.pain)),w.pain];});r.rank=all.slice().sort((a,b)=>b[2]-a[2]).findIndex(x=>x[0]===P.pid)+1;r.pain=W.subs.map(s=>s.pain);r.subs=D.SEGS[pr.seg].subs.map(s=>s[0]);r.n=W.subs.map(s=>s.n);r.wtp=W.subs.map(s=>Math.round(s.wtp));r.w=W.subs.map(s=>s.w);r.same=D.PROBS.filter(p=>p.seg===pr.seg).map(p=>[p.name,S.world[p.id].pain,p.id===P.pid]);
  if(P.live>=0){let v=0;for(const k in S.fun)if(k!=='friends'&&k!=='outreach')v+=S.fun[k].v;const months=Math.max(1,(S.day-P.live)/30),pm=v/months+((S.fun.outreach||{sign:0}).sign/months)/.03;const vis=mix(S,P.pos.sub,.5).map(x=>x*pm);r.vpm=pm;

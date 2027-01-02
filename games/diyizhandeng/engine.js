@@ -71,19 +71,20 @@ const churnP=(S,u,sub,ex,tr,comps,seg)=>{const wt=u.wtp*(S.eco?wm(S):1),s=wt*.17
 
 /* ---------- 人 ---------- */
 function person(S,segId){const seg=D.SEGS[segId],i=Math.floor(rnd(S)*6),first=!S.people.concat(S.notes).some(p=>p.seg===segId&&p.por===i),[nm,gd]=seg.people[i];
- const name=first?nm:pick(S,D.SUR[gd]);
+ const busy=S.people.concat(S.notes.slice(-12)).map(p=>p.name),fr=D.SUR[gd].filter(x=>!busy.includes(x)),name=first&&!busy.includes(nm)?nm:pick(S,fr.length?fr:D.SUR[gd]);
  return{name,g:gd,por:i,seg:segId,sub:Math.floor(i/2)};}
 E.mkPerson=(S,to)=>{const segId=S.talk.seg,pr=D.PROBS.filter(p=>p.seg===segId);const p=person(S,segId);
  Object.assign(p,{id:S.uid++,to,day:S.day,exp:S.day+14,left:4+Math.floor(rnd(S)*3),polite:.35+rnd(S)*.6,pitched:false,qa:[],done:false,pid:S.prod&&D.PROB[S.prod.pid].seg===segId?S.prod.pid:null,pain:{},wf:Math.exp(nrm(S)*.35),need:{}});
  if(to!=='prospect'){const pool=to==='churn'?S.gone.filter(x=>!x.met&&x.pid===S.prod.pid&&S.day-x.day<90):S.users.filter(u=>!u.met&&!u.friend);if(!pool.length)return null;const u=pick(S,pool);u.met=true;p.sub=u.sub;p.uid=u.id;p.name=u.name;{const g=D.SUR.f.includes(u.name)?'f':'m',a=[p.sub*2,p.sub*2+1];p.por=a.find(i=>D.SEGS[segId].people[i][1]===g)??a[0];};p.why=u.why;p.st=u.st;p.left=4;}
  for(const q of pr){const s=S.world[q.id].subs[p.sub];p.pain[q.id]=cl(s.pain+nrm(S)*.13,.03,.97);p.need[q.id]=wpick(S,s.w.map(x=>x*x));}
  return p;};
+const hurt=(p,id)=>p.h&&p.h[id]?true:p.pain[id]>.53;
 E.ask=(S,p,q,pid)=>{if(p.left<=0||p.done)return null;p.left--;let a='';const R=()=>rnd(S);
  if(p.to==='churn'&&D.XQS[q]){a=exitAns(S,p,q);p.qa.push([D.XQS[q].t,a]);return a;}
  const pr=D.PROB[pid],W=S.world[pid],s=W.subs[p.sub],pain=p.pain[pid],wtp=s.wtp*p.wf,need=p.need[pid],pol=p.pitched?p.polite:0;
- if(q==='top'){const l=D.PROBS.filter(x=>x.seg===p.seg).map(x=>[x,p.pain[x.id]+nrm(S)*.05]).sort((a,b)=>b[1]-a[1])[0];a=l[1]>.52?pick(S,l[0].hi)+'就是'+l[0].name+'这摊事。':l[1]>.34?'也说不上头疼……'+l[0].name+'？偶尔烦一下。':'还好吧，这行就这样，习惯了。';}
- else if(q==='last'){a=pain>.53?pick(S,pr.hi):pol>R()+.1?pick(S,['有啊，经常有。','嗯嗯，会碰到的，你说得对。','碰到过的，具体……一下想不起来了。']):pick(S,pr.lo);}
- else if(q==='now'){a=pain*(.75+.25*p.wf)>.5?pr.now[0]:pr.now[1];}
+ if(q==='top'){const l=D.PROBS.filter(x=>x.seg===p.seg).map(x=>[x,p.pain[x.id]+nrm(S)*.05]).sort((a,b)=>b[1]-a[1])[0],ex=l[1]>.52?pick(S,l[0].hi):'';if(ex){(p.h=p.h||{})[l[0].id]=1;(p.sd=p.sd||[]).push(ex);}a=ex?ex+'就是'+l[0].name+'这摊事。':l[1]>.34?'也说不上头疼……'+l[0].name+'？偶尔烦一下。':'还好吧，这行就这样，习惯了。';}
+ else if(q==='last'){const h=hurt(p,pid);a=h?(l=>pick(S,l.length?l:pr.hi))(pr.hi.filter(x=>!(p.sd||[]).includes(x))):pol>R()+.1?pick(S,['有啊，经常有。','嗯嗯，会碰到的，你说得对。','碰到过的，具体……一下想不起来了。']):pick(S,pr.lo);}
+ else if(q==='now'){a=hurt(p,pid)&&pain*(.75+.25*p.wf)>.47?pr.now[0]:pr.now[1];}
  else if(q==='step'){a=(pain<.36?'非要说的话……':'')+pr.step[need];}
  else if(q==='tried'){const c=pick(S,W.comps);let miss=c.l[need]<2;a=pain<.3?'没试过，没到那个份上。':miss?'用过'+c.n+'，'+c.price+' 一个月。'+'可「'+pr.f[need]+'」这块'+(c.l[need]?'做得太糙':'压根没有')+'，用两周就停了。':'现在就在用'+c.n+'，还行。'+(p.wf<1?'就是贵了点。':'懒得换。');}
  else if(q==='idea'){p.pitched=true;a=R()<.82?pick(S,D.POLITE.idea):pain<.3?pick(S,D.POLITE.cold):pick(S,D.POLITE.meh);}
@@ -91,10 +92,11 @@ E.ask=(S,p,q,pid)=>{if(p.left<=0||p.done)return null;p.left--;let a='';const R=(
  else if(q==='price'){const v=wtp*(p.pitched?1.1+R()*.9:.5+R()*1.3);a=pick(S,['一个月 ','怎么也得值 ','大概……'])+Math.max(5,Math.round(v/5)*5)+(pick(S,[' 块吧，没仔细想。',' 左右？看效果。',' 吧，随口说的。']));}
  else if(q==='want'){a='最好有「'+pr.f[R()<.62?4:Math.floor(R()*5)]+'」，那就厉害了。'+(R()<.4?'对了，再做个手机版。':'');}
  else if(q==='deposit'){const price=E.prePrice(S,pid),pp=pain>.42?E.choice(wtp,pain,s,.72,.5,price,W.comps)*.85:0;const has=S.prod&&S.prod.pid===pid;
-  if(!has){a='你连做不做都还没定呢，定了再来找我。';}else if(R()<pp){book(S,'presale',price);p.paid=true;if(S.prod.live>=0){const ex=p.uid&&S.users.find(u=>u.id===p.uid),u=ex||mkUser(S,p.sub,'pre',{name:p.name,pain,wtp});Object.assign(u,{st:'paid',price,dp:S.day,next:S.day+30});if(!ex)S.users.push(u);fun(S,'pay',ex?ex.src:'direct',1);if(!ex)fun(S,'sign','direct',1);a='行，'+price+' 是吧？转你了。我今晚就用上。';}else{S.pre.push({name:p.name,sub:p.sub,day:S.day,amt:price,pain,wtp});a='行，'+price+' 是吧？转你了。快点做啊，我等着用。';}log(S,'pre',p.name+' 付了订金 '+E.yen(price));}
+  if(!has){a='你连做不做都还没定呢，定了再来找我。';}else if(R()<pp){book(S,'presale',price);p.paid=true;if(S.prod.live>=0){const ex=p.uid&&S.users.find(u=>u.id===p.uid),u=ex||mkUser(S,p.sub,'pre',{name:p.name,pain,wtp});Object.assign(u,{st:'paid',price,dp:S.day,next:S.day+30});if(!ex)S.users.push(u);fun(S,'pay',ex?ex.src:'direct',1);if(!ex)fun(S,'sign','direct',1);a='行，'+price+' 是吧？转你了。我今晚就用上。';}else{S.pre.push({name:p.name,sub:p.sub,day:S.day,amt:price,pain,wtp});a='行，'+price+' 是吧？转你了。快点做啊，我等着用。';}log(S,'pre',p.name+(S.prod.live>=0?' 当面付了第一个月 ':' 付了订金 ')+E.yen(price));}
+  else if(has&&S.prod.live>=0)a=pick(S,['我先自己试试看，不急着付。','最近手头有点紧，过阵子再说。','我得跟合伙人商量一下。','先不了，不过真的很支持你！']);
   else a=pick(S,['这个……等你做出来我看看再说。','最近手头有点紧，做好了叫我。','我得跟合伙人商量一下。','先不了，不过真的很支持你！']);}
  else if(q==='intro'){if(R()<pain*1.05-.1){S.talk.book+=1.6;a='我认识两个，比我还头疼这事。我把你推给他们。';}else a=pick(S,['我想想啊，回头发你。','行，有合适的我跟你说。']);}
- p.qa.push([D.QS[q].t,a,q==='top'||q==='intro'?null:pid]);return a;};
+ p.qa.push([q==='deposit'&&S.prod&&S.prod.pid===pid&&S.prod.live>=0?'现在就付一个月，用起来，行吗？':D.QS[q].t,a,q==='top'||q==='intro'?null:pid]);return a;};
 E.prePrice=(S,pid)=>S.prod&&S.prod.pid===pid?S.prod.price:D.PROB[pid].w;
 function whyGone(S,u){const P=S.prod,W=S.world[P.pid],s=W.subs[u.sub],pr=D.PROB[P.pid];const c=[['need',cl(.62-u.pain)*2.6]];
  let mi=0,mv=0;for(let i=0;i<5;i++){const v=s.w[i]*(1-LV[P.f[i].l]);if(v>mv){mv=v;mi=i;}}c.push(['feat',mv*2.4]);c.push(['bug',1-Math.exp(-P.bugs/28)]);const wv=worth(u.wtp,u.pain,E.exper(P,s),P.trust/100);c.push(['price',cl((u.price-wv)/u.wtp,0,1.2)]);
@@ -330,7 +332,7 @@ const qdue=S=>{const t=E.date(S).m===1?S.taxPrev:S.tax;return t?Math.round(owe(t
 const EV=E.EV={
  buyout:{t:'一个对手要关门了',b:S=>{S.flags.bv=Math.round((S.dead.u*(S.prod.price*1.6+15)+300)/100)*100;return S.dead.n+' 的创始人给你发了邮件：「撑不下去了。剩下 '+S.dead.u+' 个付费客户，'+E.yen(S.flags.bv)+' 你接不接？」';},c:[['接过来',S=>{book(S,'ads',-S.flags.bv);const n=S.dead.u;for(let i=0;i<n;i++){const u=mkUser(S,wpick(S,mix(S,S.prod.pos.sub,.2)),'direct',{st:'paid',price:S.prod.price,dp:S.day});u.next=S.day+5+Math.floor(rnd(S)*25);S.users.push(u);}S.tix+=n*.5;log(S,'buyout','接手了 '+S.dead.n+' 的 '+n+' 个客户');return'名单交过来了。他们习惯的是另一个产品，第一天就来了一堆问题。';}],['不接',S=>{return'他说没关系，祝你好运。';}]]},
  est:{t:'季度预缴税到期',b:S=>{S.flags.q=qdue(S);S.flags.qy=E.date(S).m===1?'taxPrev':'tax';return'没有公司替你代扣，税得自己一季一季地预缴。照今年到现在的利润，这次要缴 '+E.yen(S.flags.q)+'。';},c:[['缴掉',S=>{const t=S[S.flags.qy];pay(S,S.flags.q);if(t)t.paid+=S.flags.q;return'转出 '+E.yen(S.flags.q)+'。';}],['先不缴，留着周转',S=>{const t=S[S.flags.qy];if(t)t.und+=S.flags.q*.02;return'钱还在账上。欠着的部分按天算利息，报税时一起结。';}]]},
- file:{t:'报税截止还有一周',b:S=>{const t=S.taxPrev;return'去年的利润报出来是 '+E.yen(t.p)+'，还差 '+E.yen(owe(t)+t.und)+' 没缴。4 月 15 日截止。';},c:[['自己报，花一个周末',S=>{const t=S.taxPrev;S.energy=cl(S.energy-10,5,100);pay(S,owe(t)+t.und);S.taxLost+=Math.max(0,E.taxOf(t.p,t.w)-E.taxOf(t.tp,t.w));S.taxPrev=null;return'翻了一整年的收据，周日夜里十一点点了提交。';}],['请会计报，$450',S=>{const t=S.taxPrev;book(S,'other',-450);t.p=t.tp;const b=E.taxOf(t.p,t.w)-t.paid+t.und;book(S,'tax',-Math.round(b));S.taxPrev=null;return b<0?'会计补上了几笔漏掉的支出，退回来 '+E.yen(-b)+'。':'会计把该抵的都抵了，缴了 '+E.yen(b)+'。';}],['先拖着',S=>{late(S,S.taxPrev);return'你告诉自己，下周就弄。';}]]},
+ file:{t:'报税截止还有一周',b:S=>{const t=S.taxPrev;return'去年的利润报出来是 '+E.yen(t.p)+(owe(t)+t.und>0?'，还差 '+E.yen(owe(t)+t.und)+' 没缴。4 月 15 日截止。':'，平时预缴的已经够了。表还是得报，4 月 15 日截止。');},c:[['自己报，花一个周末',S=>{const t=S.taxPrev;S.energy=cl(S.energy-10,5,100);pay(S,owe(t)+t.und);S.taxLost+=Math.max(0,E.taxOf(t.p,t.w)-E.taxOf(t.tp,t.w));S.taxPrev=null;return'翻了一整年的收据，周日夜里十一点点了提交。';}],['请会计报，$450',S=>{const t=S.taxPrev;book(S,'other',-450);t.p=t.tp;const b=E.taxOf(t.p,t.w)-t.paid+t.und;book(S,'tax',-Math.round(b));S.taxPrev=null;return b<0?'会计补上了几笔漏掉的支出，退回来 '+E.yen(-b)+'。':'会计把该抵的都抵了，缴了 '+E.yen(b)+'。';}],['先拖着',S=>{late(S,S.taxPrev);return'你告诉自己，下周就弄。';}]]},
  irs:{t:'国税局（IRS）来信',b:S=>{const x=S.irs,p=pen(x.b);return x.y+' 年的税没有按时报。补税 '+E.yen(x.b)+'，加上迟报罚款、滞纳金和利息 '+E.yen(p)+'，一共 '+E.yen(x.b+p)+'。'+(x.lost>50?'没留凭证的支出，一律不给抵扣。':'');},c:[['一次付清',S=>{const x=S.irs,p=pen(x.b);S.taxPen+=p;S.taxLost+=x.lost;pay(S,x.b+p);S.irs=null;log(S,'irs','补税加罚款，付了 '+E.yen(x.b+p));return'付完了。信封你留着，提醒自己。';}],['申请分期，十二个月',S=>{const x=S.irs,p=pen(x.b),v=Math.round((x.b+p)*1.06);S.taxPen+=p+v-x.b-p;S.taxLost+=x.lost;S.irsPay=v;S.irsM=Math.ceil(v/12);S.irs=null;log(S,'irs','欠税 '+E.yen(x.b+p)+'，分十二个月还');return'每个月一号扣 '+E.yen(S.irsM)+'，利息照算。';}]]},
  loan:{t:'钱没了',b:()=>'账户是负的。妈妈打电话来，说家里能先拿一万六，不急着还。',c:[['接下这一万六（以后每月还 $800）',S=>{book(S,'loan',16000);S.debtOwed=16000;S.energy=cl(S.energy-12,5,100);log(S,'loan','向家里借了一万六');return'她没问你什么时候还，问你吃饭了没有。';}],['不借了，到此为止',S=>{end(S,'broke');return'';}]]},
  custom:{w:1.2,ok:S=>E.paid(S)>=12,t:'一个大客户要定制',b:()=>'「我们很看好你。能不能按我们的流程改一版？一次性一万三。」改出来的东西，别人用不上。',c:[['接，先付款',S=>{book(S,'gig',13000);const P=S.prod;P.bugs+=12;S.flags.custom=(S.flags.custom||0)+1;S.energy=cl(S.energy-14,5,100);P.q=P.q.slice();for(const a of S.slots)if(a&&a.role==='dev')a.q=0;P.f.forEach(f=>f.p=Math.max(0,f.p-25));return'钱到账了。接下来几周，产品本身几乎没动过，代码里还多了一堆只有他们会走到的分支。';}],['婉拒',S=>'对方说理解，后来没再联系。']]},
@@ -348,7 +350,7 @@ const EV=E.EV={
  breach:{w:1.6,ok:S=>S.prod.bugs>38&&S.users.length>40,t:'有人发现了漏洞',b:()=>'一封陌生邮件：「我能看到你其他用户的数据。你最好快点修。」',c:[['停下一切先修，告知用户',S=>{S.energy=cl(S.energy-12,5,100);S.prod.bugs*=.6;S.prod.trust=Math.max(0,S.prod.trust-5);return'修了三天。公开说明发出去之后，骂的人比你想的少。';}],['悄悄修掉',S=>{S.prod.bugs*=.8;if(rnd(S)<.5){S.prod.trust=Math.max(0,S.prod.trust-26);return'两周后，那个人把整个经过发了出来，包括你没告诉用户这件事。';}return'没有人知道。你知道。';}]]},
  sell:{w:1,ok:S=>E.mrr(S)>3800&&S.day>270&&!S.flags.sellAsk,t:'有人想买下它',b:S=>{const v=sellV(S);S.flags.sellV=v;return'「我们评估过了，'+E.yen(v)+'，一次付清，你交接一个月就行。」资本利得税大约要缴掉一成五。';},c:[['卖',S=>{book(S,'invest',S.flags.sellV*S.equity/100*.85);log(S,'sold','以 '+E.yen(S.flags.sellV)+' 卖掉了产品');end(S,'sold');return'';}],['不卖',S=>{S.flags.sellAsk=S.day;return'「理解。价格以后不一定还有这么好。」';}]]},
  algo:{w:.9,ok:S=>S.ch.rank>25,t:'平台改了算法',b:()=>'你排在前面的几篇文章，一夜之间掉到了第四页。',c:[['知道了',S=>{S.ch.rank*=.55;log(S,'algo','平台改算法，内容流量腰斩');return'写过的东西还在，位置得慢慢爬回来。';}]]},
- praise:{w:.8,ok:S=>E.paid(S)>5,t:'一封长邮件',b:S=>{const u=S.users.find(u=>u.st==='paid'&&!u.life)||{name:'一位用户'};return u.name+'写了很长，说你的东西帮他省下了每个周末。最后一句是：「你可别不做了。」';},c:[['存起来',S=>{S.energy=cl(S.energy+12,0,100);return'你把它截图放进了一个文件夹。';}]]}
+ praise:{w:.8,ok:S=>E.paid(S)>5,t:'一封长邮件',b:S=>{const l=S.users.filter(u=>u.st==='paid'&&!u.life),u=l.length?pick(S,l):{name:'一位用户'};return u.name+'写了很长，说你的东西帮他省下了每个周末。最后一句是：「你可别不做了。」';},c:[['存起来',S=>{S.energy=cl(S.energy+12,0,100);return'你把它截图放进了一个文件夹。';}]]}
 };
 const loose=(S,r)=>S.slots.some(a=>a&&a.role===r&&(a.auto===2||S.del.team||(a.tier===0&&a.auto===1)));
 const cashy=(S,a,b)=>S.pol.msg.lean==='cash'?a:b;
@@ -365,25 +367,25 @@ function events(S){if(S.over)return;if(S.eventCd>0){S.eventCd--;return;}if(!S.pr
 /* ---------- 结局与复盘 ---------- */
 function end(S,k){S.over=k;settle(S);S.pop='over';log(S,'end',{broke:'钱花完了',job:'回去上班了',sold:'卖掉了产品',sick:'身体撑不住了',time:'两年到了',stop:'自己停下了'}[k]);}
 E.end=end;
-// 稳态月收入估算：固定流量，只改一个变量
+// 复盘估算：同样的流量和上线时间，从上线那天就照这样做，结束时能有多少月收入
 function steady(S,o){const P=S.prod,W=S.world[P.pid],seg=D.SEGS[D.PROB[P.pid].seg];let m=0;const vis=o.vis;
- for(let i=0;i<3;i++){const s=Object.assign({},W.subs[i]);if(o.pain)s.pain=Math.max(s.pain,o.pain);const PP=Object.assign({},P,o.P||{});const ex=o.ex?Math.max(o.ex,E.exper(PP,s)):E.exper(PP,s),tr=PP.trust/100;
-  const mt=o.match?1.4:E.match(S,i);const sp=.036*mt*(.65+.9*tr)*(.72+.5*PP.polish/100)*(.35+1.1*s.pain);let a=0,c=0;const comps=o.nocomp?[]:W.comps;
-  for(const[dw,g1]of[[.65,.3],[1,.4],[1.5,.3]])for(const[dp,g2]of[[-.15,.3],[0,.4],[.15,.3]]){const wt=s.wtp*dw,pa=cl(s.pain+dp,.03,.97),pr=E.choice(wt,pa,s,ex,tr,PP.price,comps)*activ(ex,pa)*BUY,ch=churnP(o.calm?{tix:0,users:[]}:S,{wtp:wt,pain:pa,price:PP.price},s,ex,tr,comps,seg);a+=g1*g2*pr;c+=g1*g2*pr/ch;}
-  m+=vis[i]*sp*c*PP.price;}return m;}
+ for(let i=0;i<3;i++){const s=Object.assign({},W.subs[i]);if(o.pain)s.pain=Math.max(s.pain,o.pain);const PP=Object.assign({},P,o.P||{});const ex=o.ex?Math.max(o.ex,E.exper(PP,s)):E.exper(PP,s),tr=PP.trust/100,pro=PP.pro&&PP.pro.on,exB=pro?Math.min(ex,(o.ex?ex*E.exper(PP,s,1)/Math.max(.01,E.exper(PP,s)):E.exper(PP,s,1))):ex;
+  const mt=o.match?1.4:E.match(S,i);const sp=.036*mt*(.65+.9*tr)*(.72+.5*PP.polish/100)*(.35+1.1*s.pain);let c=0;const comps=o.nocomp?[]:W.comps;
+  for(const[dw,g1]of[[.65,.3],[1,.4],[1.5,.3]])for(const[dp,g2]of[[-.15,.3],[0,.4],[.15,.3]]){const wt=s.wtp*dw,pa=cl(s.pain+dp,.03,.97),up=pro&&worth(wt,pa,ex*PX,tr)-PP.pro.price>worth(wt,pa,exB,tr)-PP.price,x=up?ex*PX:exB,pz=up?PP.pro.price:PP.price,pr=E.choice(wt,pa,s,x,tr,pz,comps)*activ(Math.min(1,x),pa)*BUY*(PP.free?.72:1),ch=churnP(o.calm?{tix:0,users:[]}:S,{wtp:wt,pain:pa,price:pz},s,x,tr,comps,seg);c+=g1*g2*pr*(1-Math.pow(1-ch,o.mo))/ch*pz;}
+  m+=vis[i]*sp*c;}return m;}
 E.retro=S=>{const r={end:S.over,day:S.day,mrr:E.mrr(S),paid:E.paid(S),cash:S.cash,goal:S.goal};const q={};let pitchFirst=0,hi=0;
  for(const n of S.notes){if(n.qa.length&&D.RX.pitch.test(n.qa[0][0]))pitchFirst++;}
  r.talked=S.notes.length+(S.atalk||0);r.del=S.dl;r.autos=S.autos;r.leak=S.leak;r.down=S.down;r.downN=S.downN;r.eco=S.eco.h;r.cred=S.credPaid;r.endCred=S.endCred||0;r.debt=S.prod?S.prod.debt||0:0;r.card=S.cardLost||0;r.taxPen=S.taxPen;r.taxLost=S.taxLost;r.endTax=S.endTax;r.pitchFirst=pitchFirst;const nice=[];for(const n of S.notes)for(const[a,b]of n.qa)if(D.RX.pitch.test(a)&&!D.RX.cold.test(b))nice.push([n.name,b,n.day]);r.nice=nice;
  if(!S.prod)return r;const P=S.prod,pr=D.PROB[P.pid],W=S.world[P.pid];
  const all=D.PROBS.map(p=>{const w=S.world[p.id];return[p.id,Math.max(...w.subs.map(s=>s.pain)),w.pain];});r.rank=all.slice().sort((a,b)=>b[2]-a[2]).findIndex(x=>x[0]===P.pid)+1;r.pain=W.subs.map(s=>s.pain);r.subs=D.SEGS[pr.seg].subs.map(s=>s[0]);r.n=W.subs.map(s=>s.n);r.wtp=W.subs.map(s=>Math.round(s.wtp));r.w=W.subs.map(s=>s.w);r.same=D.PROBS.filter(p=>p.seg===pr.seg).map(p=>[p.name,S.world[p.id].pain,p.id===P.pid]);
  if(P.live>=0){let v=0;for(const k in S.fun)if(k!=='friends'&&k!=='outreach')v+=S.fun[k].v;const months=Math.max(1,(S.day-P.live)/30),pm=v/months+((S.fun.outreach||{sign:0}).sign/months)/.03;const vis=mix(S,P.pos.sub,.5).map(x=>x*pm);r.vpm=pm;
-  const base=steady(S,{vis});
+  const mo=months,base=steady(S,{vis,mo});
   // 逐个修正：每一步挑当下收益最大的一项改对，再往下走，得到一条因果链
   const bestP=o=>{let bp=P.price,bm=steady(S,o);for(const f of[.3,.45,.6,.75,.9,1.1,1.3,1.6,2,2.6,3.4]){const p=Math.round(P.price*f),m=steady(S,Object.assign({},o,{P:Object.assign({},o.P,{price:p})}));if(m>bm*1.02){bm=m;bp=p;}}return bp;};
   const FX={need:o=>({pain:.74}),feat:o=>({ex:.84*(1-.55*(1-Math.exp(-(o.P&&o.P.bugs===0?0:P.bugs)/28)))}),price:o=>({P:Object.assign({},o.P,{price:bestP(o)})}),bugs:o=>Object.assign({calm:1,P:Object.assign({},o.P,{bugs:0})},o.ex?{ex:.84}:{}),match:()=>({match:1}),reach:()=>({vis:vis.map(x=>x*2.5)})};
   const TX={need:'换一个真正痛的问题',feat:'把最要紧的功能做扎实',bugs:'修掉缺陷，工单有人回',match:'话说给对的人听',reach:'流量多一倍半'};
-  const ups=[];let cur={vis},cm=base;const left=Object.keys(FX);while(left.length&&ups.length<4){let b=null;for(const k of left){const o=Object.assign({},cur,FX[k](cur)),m=steady(S,o);if(!b||m>b.m)b={k,o,m};}if(b.m<cm*1.08+16)break;left.splice(left.indexOf(b.k),1);ups.push({k:b.k,t:b.k==='price'?'定价从 '+E.yen(P.price)+' 改成 '+E.yen(b.o.P.price):TX[b.k],m:b.m,g:b.m-cm});cur=b.o;cm=b.m;}
-  r.base=base;r.ups=ups;r.fun=S.fun;const why={};for(const u of S.gone)if(u.pid===P.pid&&u.paid)why[u.why.r]=(why[u.why.r]||0)+1;r.why=why;}
+  const ups=[];let cur={vis,mo},cm=base;const left=Object.keys(FX);while(left.length&&ups.length<4){let b=null;for(const k of left){const o=Object.assign({},cur,FX[k](cur)),m=steady(S,o);if(!b||m>b.m)b={k,o,m};}if(b.m<cm*1.08+16)break;left.splice(left.indexOf(b.k),1);ups.push({k:b.k,t:b.k==='price'?'定价从 '+E.yen(P.price)+' 改成 '+E.yen(b.o.P.price):TX[b.k],m:b.m,g:b.m-cm});cur=b.o;cm=b.m;}
+  r.base=base;r.ups=ups;{const c=W.comps.filter(c=>c.price&&!c.big).map(c=>c.price);if(c.length)r.cp=[Math.min(...c),Math.max(...c)];}r.fun=S.fun;const why={};for(const u of S.gone)if(u.pid===P.pid&&u.paid)why[u.why.r]=(why[u.why.r]||0)+1;r.why=why;}
  const T={};for(const m of S.led.concat([S.mon]))for(const k in m)if(!['mrr','net','cash','y','mo'].includes(k))T[k]=(T[k]||0)+m[k];r.money=T;r.hours=S.hoursUsed;return r;};
 E.finish=(S,p)=>{if(!p.qa.length)return;p.done=true;
  // 你亲自问出来的步骤，托管的产品也用得上
